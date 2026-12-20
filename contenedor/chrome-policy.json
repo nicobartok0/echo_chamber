@@ -1,0 +1,40 @@
+{
+  "_comment": "Politicas de Chrome del chamber. Endurecen el navegador y evitan que queden credenciales del alumno en el perfil.",
+
+  "SyncDisabled": true,
+  "SigninAllowed": false,
+  "BrowserSignin": 0,
+  "DefaultPopupsSetting": 2,
+  "DefaultNotificationsSetting": 2,
+  "DefaultGeolocationSetting": 2,
+  "DefaultClipboardSetting": 2,
+  "IncognitoModeAvailability": 2,
+  "BrowserGuestModeEnabled": false,
+
+  "PasswordManagerEnabled": false,
+  "CredentialsEnableService": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+
+  "MetricsReportingEnabled": false,
+  "BrowserLevelMetricsEnabled": false,
+  "ReportingEnabled": false,
+  "AlternateErrorPagesEnabled": false,
+  "NetworkPredictionEnabled": false,
+  "OptimizationGuidePredictionEnabled": false,
+
+  "DefaultCheckForPromptOnDismiss": false,
+  "PromotableIconsEnabled": false,
+  "ExtensionInstallBlocklist": ["*"],
+  "DownloadRestrictions": 3,
+
+  "HomepageLocation": "https://github.com",
+  "HomepageIsNewTabPage": false,
+  "NewTabPageLocation": "https://github.com",
+
+  "CookieControlsMode": 1,
+  "CookieControlsEnforceThirdPartyBlocking": true,
+
+  "RestoreOnStartup": 4,
+  "ShowHomeButton": false
+}

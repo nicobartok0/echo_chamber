@@ -1,0 +1,20 @@
+name: Contenedor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  imagen:
+    name: Construir y verificar la imagen del chamber
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir la imagen
+        run: bash contenedor/build-image.sh
+
+      - name: Verificar la imagen
+        run: bash contenedor/test-imagen.sh

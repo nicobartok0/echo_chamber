@@ -26,6 +26,10 @@ La spec 001 lo describe como un "chamber: contenedor con terminal autocontenido 
 - El daemon monitor corre como **root dentro del contenedor** (ver [ADR-010](010_daemon_monitor.md)).
 - El home del alumno es un volumen efímero: se crea al abrir la sesión y se destruye al terminar.
 - El contenedor se implementa con **Docker Desktop / WSL2 + Docker Engine** en Windows.
+- Se levanta con dos flags que hacen falta:
+  - `--cap-add=NET_ADMIN`: para que el contenedor pueda aplicar las reglas de iptables de la allowlist de red ([ADR-005](005_red_y_allowlist.md)).
+  - `--security-opt seccomp=unconfined`: el sandbox de namespaces de Chrome está bloqueado por el perfil de seccomp de Docker por defecto. Con el sandbox SUID tampoco funciona (necesita `CAP_SYS_ADMIN`, que no queremos darle).
+- Los puertos se publican **sólo en `127.0.0.1`**: en la red del laboratorio el contenedor no es alcanzable desde otra máquina.
 
 ## Alternativas consideradas
 

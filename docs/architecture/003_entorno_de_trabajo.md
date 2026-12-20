@@ -18,12 +18,12 @@ Dentro del chamber el alumno tiene que poder:
 
 El entorno de trabajo del alumno es el siguiente conjunto dentro del contenedor:
 
-| Herramienta | Decisión                                                                                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor      | **code-server** (Visual Studio Code servido en el navegador), embebido en la kiosk del chamber, con la extensión **ms-python.python** instalada y preconfigurada |
-| Terminal    | `bash` + `git` + `python3` del contenedor, embebida en la kiosk                                                                                                  |
-| Navegador   | Chromium embebido en la kiosk, con proxy propio que sólo permite dominios de GitHub (ver [ADR-005](005_red_y_allowlist.md))                                      |
-| Git         | `git` CLI del contenedor; el alumno configura su propia identidad y su token de acceso                                                                           |
+| Herramienta | Decisión                                                                                                                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor      | **code-server** (Visual Studio Code servido en el navegador), dentro del display del contenedor y visible en la kiosk por VNC, con la extensión **ms-python.python** instalada y preconfigurada (ver [ADR-012](012_display_del_contenedor.md)) |
+| Terminal    | `bash` + `git` + `python3` del contenedor, con la terminal integrada de code-server                                                                                                                                                            |
+| Navegador   | Chromium dentro del display del contenedor, con proxy propio que sólo permite dominios de GitHub (ver [ADR-005](005_red_y_allowlist.md))                                                                                                       |
+| Git         | `git` CLI del contenedor; el alumno configura su propia identidad y su token de acceso                                                                                                                                                         |
 
 code-server se usa sin marketplace de extensiones (la imagen del contenedor trae sólo lo necesario) y sin telemetría.
 
