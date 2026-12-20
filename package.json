@@ -1,0 +1,65 @@
+{
+  "name": "echo-chamber",
+  "version": "0.1.0",
+  "description": "Capsula de eco para la evaluacion de desarrollo en un entorno cerrado.",
+  "author": "nicobartok0",
+  "license": "MIT",
+  "private": true,
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "dist": "npm run build && electron-builder",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "contrato:generar": "node shared/scripts/generar-tipos.mjs",
+    "contrato:check": "node shared/scripts/generar-tipos.mjs --check",
+    "contrato:verificar": "bash scripts/verificar-contrato.sh"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "ar.edu.um.echo.chamber",
+    "productName": "Echo Chamber",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education"
+    }
+  }
+}

@@ -1,6 +1,59 @@
-# ECHO CHAMBER: La cápsula de eco para evaluación de desarrollo.
+# Echo Chamber
 
-## ¿Qué es Echo Chamber?
+Cápsula de eco para la evaluación de desarrollo: corre en la máquina del alumno, dentro de un
+entorno cerrado y reproducible del que no se puede salir, y reporta al **Echo Server** todo lo que
+el alumno hace durante la sesión.
 
-Es una herramienta pedagógica desarrollada para evaluar conocimientos en programación en un entorno cerrado y reproducible que no permite el acceso o uso de Internet, agentes ni herramientas de Inteligencia Artificial de forma directa.
-Cuenta con un monitoreo de las acciones llevadas a cabo por el alumno y valida su examen con una firma que está exclusivamente presente si no se sospecha del uso de herramientas externas en la realización del proyecto.
+## Documentación
+
+| Qué                                    | Dónde                                     |
+| -------------------------------------- | ----------------------------------------- |
+| Comportamiento (el "qué")              | [`docs/specs/`](docs/specs)               |
+| Decisiones de arquitectura (el "cómo") | [`docs/architecture/`](docs/architecture) |
+| Contrato con Echo Server               | [`shared/`](shared)                       |
+
+## Desarrollo
+
+Requisitos: Node 24 o superior.
+
+```bash
+npm install
+npm run dev      # levanta la app en modo ventana de prueba
+npm test         # tests
+npm run lint     # eslint
+npm run typecheck
+npm run build    # compila main, preload y renderer a out/
+npm run dist     # genera el instalador en release/
+```
+
+La dirección del Echo Server se configura con la variable de entorno `ECHO_SERVIDOR_URL`
+(por defecto `ws://127.0.0.1:8720`).
+
+## Estructura
+
+```
+src/
+├── main/       proceso principal: ventana, sesión, configuración
+├── preload/    única superficie de IPC hacia el renderer
+├── renderer/   aviso de privacidad y login
+├── session/    cliente WebSocket, búfer local y estado de la sesión
+├── monitor/    clasificación de eventos sospechosos y críticos
+├── helper/     cliente del helper de Windows (servicio SYSTEM)
+└── contrato/   tipos generados y validación contra el esquema
+```
+
+## Contrato compartido
+
+`shared/` está replicado **idéntico** en `echo_chamber` y `echo_server`. Los tipos de TypeScript se
+generan desde el JSON Schema:
+
+```bash
+npm run contrato:generar   # regenera src/contrato/tipos.ts
+npm run contrato:check      # falla si el archivo generado está desactualizado
+npm run contrato:verificar  # compara /shared/ con el del otro repo
+```
+
+## Estado
+
+Scaffolding. Lo que todavía no está implementado está trackeado en
+[las issues del repo](https://github.com/nicobartok0/echo_chamber/issues).

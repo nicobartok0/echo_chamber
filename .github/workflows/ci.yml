@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    name: Lint, tipos, tests y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Tipos del contrato al día
+        run: npm run contrato:check
+
+      - name: Verificar sincronía del contrato con echo_server
+        run: |
+          git clone --depth 1 https://github.com/nicobartok0/echo_server.git ../echo_server
+          bash scripts/verificar-contrato.sh
+
+      - name: Build
+        run: npm run build
+
+  empaquetar:
+    name: Instalador para Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Empaquetar
+        run: npm run dist

@@ -31,8 +31,8 @@ Los artefactos son la evidencia del examen y el profesor tiene que poder consuli
 └── clipboard_snapshots.txt  # snapshots del portapapeles
 ```
 
-  - `<auspicio>` es el nombre del auspicio **normalizado** (el nombre libre puede traer `/` u otros caracteres inválidos).
-  - `<APELLIDO_NOMBRE>` identifica al alumno; si dos alumnos coinciden en nombre y apellido, se agrega un sufijo numérico.
+- `<auspicio>` es el nombre del auspicio **normalizado** (el nombre libre puede traer `/` u otros caracteres inválidos).
+- `<APELLIDO_NOMBRE>` identifica al alumno; si dos alumnos coinciden en nombre y apellido, se agrega un sufijo numérico.
 - **Directorio base configurable**, con default por sistema operativo:
   - Windows: `%LOCALAPPDATA%\Echo\reservorio`
   - Linux: `~/.local/share/echo/reservorio`

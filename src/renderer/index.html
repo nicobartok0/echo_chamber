@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    />
+    <title>Echo Chamber</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="chamber">
+      <section id="aviso" class="aviso">
+        <h1>Aviso de privacidad</h1>
+        <p>
+          Durante esta sesion se registra lo que estas escribiendo, el contenido que copias al
+          portapapeles y la pantalla de tu equipo. Un profesor de la catedra puede ver esa
+          informacion en vivo y al terminar el examen.
+        </p>
+        <p class="apagado">
+          Salir del entorno antes de firmar deja la entrega sin validar. No se puede salir con alt +
+          tab ni cerrando la ventana.
+        </p>
+        <label class="acepto">
+          <input type="checkbox" id="acepto" />
+          <span>Entiendo y acepto que la sesion va a ser monitoreada.</span>
+        </label>
+        <button id="continuar" disabled>Continuar</button>
+      </section>
+
+      <section id="login" class="login oculto">
+        <h1>Echo Chamber</h1>
+        <p class="apagado">
+          Ingresa con tu correo institucional, tu contrasena y la key de sesion.
+        </p>
+        <form id="formulario">
+          <label>
+            Correo institucional
+            <input type="email" id="mail" autocomplete="username" required />
+          </label>
+          <label>
+            Contrasena
+            <input type="password" id="contrasena" autocomplete="current-password" required />
+          </label>
+          <label>
+            Key de sesion
+            <input type="text" id="key" required />
+          </label>
+          <button type="submit">Iniciar sesion</button>
+        </form>
+        <p id="error" class="error oculto"></p>
+        <p id="conexion" class="estado-conexion"></p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

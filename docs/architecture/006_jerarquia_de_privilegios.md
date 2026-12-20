@@ -20,10 +20,10 @@ Es decir: el intento de matar al monitor tiene que **fallar por permisos** y ade
 
 **Dos identidades dentro del contenedor:**
 
-| Identidad | Procesos | Puede |
-|---|---|---|
-| `root` | daemon monitor, validador de la firma, supervisor del contenedor | Ver todo, ser root, hablar con el exterior |
-| `alumno` | shell, code-server, Chromium, git | Trabajar en su home y en el workspace. **Sin sudo, sin acceso al socket de Docker, sin `CAP_SYS_ADMIN`, sin ver procesos ajenos** |
+| Identidad | Procesos                                                         | Puede                                                                                                                             |
+| --------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | daemon monitor, validador de la firma, supervisor del contenedor | Ver todo, ser root, hablar con el exterior                                                                                        |
+| `alumno`  | shell, code-server, Chromium, git                                | Trabajar en su home y en el workspace. **Sin sudo, sin acceso al socket de Docker, sin `CAP_SYS_ADMIN`, sin ver procesos ajenos** |
 
 - El daemon monitor se lanza como root **antes** de exponer el workspace al usuario alumno.
 - El usuario alumno se crea sin sudo y sin grupos privilegiados; su home es un volume efímero.

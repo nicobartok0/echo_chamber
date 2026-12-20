@@ -1,0 +1,304 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://echo.local/esquemas/mensaje.schema.json",
+  "title": "Mensaje del contrato Echo Chamber / Echo Server",
+  "description": "Sobre único de todos los mensajes que viajan entre el chamber y el server. Ver /shared/eventos.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tipo", "sesion_id", "mail", "timestamp", "payload"],
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "autenticar",
+        "autenticado",
+        "error",
+        "hito",
+        "evento",
+        "keystrokes",
+        "clipboard",
+        "archivo",
+        "comando",
+        "estado",
+        "consentimiento",
+        "firma",
+        "pantalla",
+        "streaming"
+      ]
+    },
+    "sesion_id": {
+      "type": ["string", "null"],
+      "description": "Asignado por el Echo Server. Es null antes del handshake."
+    },
+    "mail": { "type": "string" },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO 8601 en UTC."
+    },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "tipo": { "const": "autenticar" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "mail", "contrasena"],
+            "properties": {
+              "key": { "type": "string" },
+              "mail": { "type": "string" },
+              "contrasena": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "autenticado" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sesion_id", "rol"],
+            "properties": {
+              "sesion_id": { "type": "string" },
+              "rol": { "enum": ["Alumno", "Profesor"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "error" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["codigo", "mensaje"],
+            "properties": {
+              "codigo": {
+                "enum": [
+                  "credenciales_invalidas",
+                  "key_invalida",
+                  "auspicio_inactivo",
+                  "sesion_expirada",
+                  "mensaje_invalido",
+                  "error_interno"
+                ]
+              },
+              "mensaje": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "hito" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hito", "nombre"],
+            "properties": {
+              "hito": {
+                "enum": [
+                  "sesion_abierta",
+                  "repositorio_clonado",
+                  "repositorio_pusheado",
+                  "sesion_firmada",
+                  "sesion_cerrada"
+                ]
+              },
+              "nombre": {
+                "type": "string",
+                "description": "Nombre del repositorio cuando el hito lo referencia."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "evento" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["evento", "severidad", "detalle"],
+            "properties": {
+              "evento": {
+                "enum": [
+                  "intento_alt_tab",
+                  "intento_alt_shift_tab",
+                  "tecla_windows",
+                  "aplicacion_bloqueada",
+                  "salida_red_bloqueada",
+                  "intento_cierre_app",
+                  "intento_task_manager",
+                  "intento_matar_monitor",
+                  "reconexion_misma_sesion",
+                  "firmar_sin_push"
+                ]
+              },
+              "severidad": { "enum": ["sospechoso", "critico"] },
+              "detalle": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "keystrokes" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["teclas"],
+            "properties": {
+              "teclas": { "type": "string" },
+              "timestamp_inicio": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "clipboard" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["contenido"],
+            "properties": {
+              "contenido": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "archivo" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ruta", "tipo"],
+            "properties": {
+              "ruta": { "type": "string" },
+              "tipo": { "enum": ["archivo", "carpeta"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "comando" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["comando", "resultado"],
+            "properties": {
+              "comando": { "type": "string" },
+              "resultado": { "enum": ["ok", "error"] },
+              "codigo": { "type": ["number", "null"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "estado" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["estado"],
+            "properties": {
+              "estado": {
+                "enum": ["abierta", "interrumpida", "expirada", "firmada", "cerrada"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "consentimiento" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["timestamp"],
+            "properties": {
+              "timestamp": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "firma" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["validado", "repositorio"],
+            "properties": {
+              "validado": { "type": "boolean" },
+              "repositorio": { "type": "string" },
+              "motivo": {
+                "type": ["string", "null"],
+                "description": "Por qué no se validó, cuando validado es false."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "pantalla" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["frame"],
+            "properties": {
+              "frame": { "type": "string" },
+              "formato": { "enum": ["jpeg", "webp"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "streaming" } }, "required": ["tipo"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["activo"],
+            "properties": {
+              "activo": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
