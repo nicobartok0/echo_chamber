@@ -7,6 +7,7 @@
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
+    "postinstall": "node scripts/instalar-electron.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
@@ -61,5 +62,8 @@
       ],
       "category": "Education"
     }
+  },
+  "allowScripts": {
+    "electron-winstaller": false
   }
 }

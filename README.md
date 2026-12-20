@@ -17,7 +17,7 @@ el alumno hace durante la sesión.
 Requisitos: Node 24 o superior.
 
 ```bash
-npm install
+npm install        # el postinstall deja descargado el binario de Electron
 npm run dev      # levanta la app en modo ventana de prueba
 npm test         # tests
 npm run lint     # eslint
@@ -25,6 +25,10 @@ npm run typecheck
 npm run build    # compila main, preload y renderer a out/
 npm run dist     # genera el instalador en release/
 ```
+
+Electron 45 no descarga su binario en el `postinstall`: lo baja al primer uso. El
+`postinstall` de este proyecto se encarga de dejarlo listo, así que `npm run dev` anda de una.
+Para saltear esa descarga (por ejemplo en la CI) está `ELECTRON_SKIP_BINARY_DOWNLOAD=1`.
 
 La dirección del Echo Server se configura con la variable de entorno `ECHO_SERVIDOR_URL`
 (por defecto `ws://127.0.0.1:8720`).

@@ -20,6 +20,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Verificar el binario de Electron
+        run: npx electron --version
+
       - name: Lint
         run: npm run lint
 
@@ -51,7 +54,11 @@ jobs:
           node-version: '24'
           cache: npm
 
-      - run: npm ci
+      - name: Instalar dependencias
+        run: npm ci
+        env:
+          # electron-builder baja su propia copia: no hace falta el binario local.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
       - name: Empaquetar
         run: npm run dist

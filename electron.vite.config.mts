@@ -13,7 +13,7 @@ export default defineConfig({
     root: 'src/renderer',
     build: {
       outDir: 'out/renderer',
-      rollupOptions: { input: 'src/renderer/index.html' },
+      rollupOptions: { input: 'index.html' },
     },
   },
 })
