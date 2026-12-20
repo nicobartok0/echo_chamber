@@ -25,8 +25,8 @@ La spec 003 exige además que los hitos de clonado y push se detecten a partir d
 contenedor
 ├── root
 │   ├── daemon-monitor (root)
-│   │   ├── keylogger        (hooks de input de X11)
-│   │   ├── clipboard-watcher(selección X11 / portapapeles)
+│   │   ├── keylogger        (hooks de input de X11; excluye el navegador)
+│   │   ├── clipboard-watcher(selección X11 / portapapeles; excluye el navegador)
 │   │   ├── command-watcher  (wrapper del shell: intercepta entrada y salida)
 │   │   ├── file-watcher     (inotify sobre el workspace)
 │   │   └── classifier       (reglas → hito / sospechoso / crítico)
@@ -52,7 +52,7 @@ contenedor
 
 ## Consecuencias
 
-- El keylogger captura también lo que el alumno escribe en el navegador de GitHub y en code-server, que es justamente lo que interesa.
+- El keylogger captura lo que el alumno escribe en el terminal y en code-server, que es justamente lo que interesa. **No captura lo que se escribe en el navegador de GitHub** (ver [SPEC 006](../specs/006_credenciales_github.md) y el ADR-011): el keylogger y el watcher de portapapeles viven dentro del contenedor, en el nivel del servidor X, que es donde se sabe qué ventana tiene el foco.
 - Los hooks de X11 no capturan teclas que el contenedor consume por vías que no pasan por el servidor X (por ejemplo, una sesión TTY directa): el command-watcher cubre esa parte.
 - El daemon monitor debe ser **robusto y barato**: no puede agregar latencia perceptible a la terminal del alumno.
 - El buffer local es la garantía de que no se pierde evidencia si la red se cae a mitad de sesión.

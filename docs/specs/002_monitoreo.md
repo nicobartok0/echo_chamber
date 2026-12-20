@@ -30,6 +30,8 @@ El monitor también guarda snapshots del portapapeles del alumno cada vez que el
 
 Además, debe tener la capacidad de mostrarle en vivo al profesor la pantalla de todo lo que esté pasando en el chamber. El streaming se activa bajo demanda: sólo se transmite la pantalla de la sesión que el profesor elija mirar en ese momento.
 
+El keylogger y los snapshots del portapapeles tienen una exclusión: lo que el alumno escribe en la página de GitHub no se registra nunca (SPEC 006).
+
 # 4. Casos borde
 
 Si un alumno decide salir de la sesión ignorando las advertencias y luego se vuelve a conectar nuevamente, el monitor lo tomará como la misma sesión y le adjudicará una flag de actividad sospechosa crítica.

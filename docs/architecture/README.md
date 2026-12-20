@@ -4,18 +4,19 @@ Este directorio registra las decisiones de arquitectura de Echo Project, en form
 
 ## Índice
 
-| ADR                                      | Título                                       | Estado   | Módulo principal |
-| ---------------------------------------- | -------------------------------------------- | -------- | ---------------- |
-| [001](001_stack.md)                      | Stack de implementación                      | Aceptada | Ambos            |
-| [002](002_aislamiento_chamber.md)        | Aislamiento del chamber en Windows           | Aceptada | Chamber          |
-| [003](003_entorno_de_trabajo.md)         | Entorno de trabajo del alumno                | Aceptada | Chamber          |
-| [004](004_transporte_y_contrato.md)      | Transporte y contrato entre módulos          | Aceptada | Ambos            |
-| [005](005_red_y_allowlist.md)            | Control de red y dominios permitidos         | Aceptada | Chamber          |
-| [006](006_jerarquia_de_privilegios.md)   | Jerarquía de privilegios dentro del chamber  | Aceptada | Chamber          |
-| [007](007_pantalla_en_vivo.md)           | Pantalla en vivo bajo demanda                | Aceptada | Ambos            |
-| [008](008_persistencia_y_reservorio.md)  | Persistencia del Echo Server y reservorio    | Aceptada | Server           |
-| [009](009_distribucion_e_instalacion.md) | Distribución e instalación en el laboratorio | Aceptada | Chamber          |
-| [010](010_daemon_monitor.md)             | Arquitectura del daemon monitor              | Aceptada | Chamber          |
+| ADR                                      | Título                                                   | Estado   | Módulo principal |
+| ---------------------------------------- | -------------------------------------------------------- | -------- | ---------------- |
+| [001](001_stack.md)                      | Stack de implementación                                  | Aceptada | Ambos            |
+| [002](002_aislamiento_chamber.md)        | Aislamiento del chamber en Windows                       | Aceptada | Chamber          |
+| [003](003_entorno_de_trabajo.md)         | Entorno de trabajo del alumno                            | Aceptada | Chamber          |
+| [004](004_transporte_y_contrato.md)      | Transporte y contrato entre módulos                      | Aceptada | Ambos            |
+| [005](005_red_y_allowlist.md)            | Control de red y dominios permitidos                     | Aceptada | Chamber          |
+| [006](006_jerarquia_de_privilegios.md)   | Jerarquía de privilegios dentro del chamber              | Aceptada | Chamber          |
+| [007](007_pantalla_en_vivo.md)           | Pantalla en vivo bajo demanda                            | Aceptada | Ambos            |
+| [008](008_persistencia_y_reservorio.md)  | Persistencia del Echo Server y reservorio                | Aceptada | Server           |
+| [009](009_distribucion_e_instalacion.md) | Distribución e instalación en el laboratorio             | Aceptada | Chamber          |
+| [010](010_daemon_monitor.md)             | Arquitectura del daemon monitor                          | Aceptada | Chamber          |
+| [011](011_exclusion_de_foco.md)          | Monitoreo con exclusion de foco (credenciales de GitHub) | Aceptada | Chamber          |
 
 ## Reglas
 

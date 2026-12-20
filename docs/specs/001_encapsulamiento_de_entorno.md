@@ -28,6 +28,8 @@ El alumno abre Echo Chamber.
 
 Antes de poder ingresar, se le muestra un aviso de privacidad indicando que la sesión va a ser monitoreada (teclas presionadas, portapapeles y pantalla). La aceptación del aviso queda registrada con timestamp.
 
+El aviso de privacidad incluye, de forma explícita, que lo que el alumno escriba en la página de GitHub no se registra (SPEC 006).
+
 La aplicación ocupa toda la pantalla, sin la posibilidad de cerrarla, excepto por un comando (se abre la chamber).
 
 Dentro del chamber el alumno dispone de un navegador de GitHub, restringido a los dominios de GitHub, para hacer el fork del repositorio del examen y generar su token de acceso personal.
