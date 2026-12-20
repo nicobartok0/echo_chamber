@@ -21,7 +21,11 @@ jobs:
         run: npm ci
 
       - name: Verificar el binario de Electron
-        run: npx electron --version
+        run: |
+          # Chromium aborta si el helper SUID no es de root con modo 4755.
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          npx electron --version
 
       - name: Lint
         run: npm run lint
