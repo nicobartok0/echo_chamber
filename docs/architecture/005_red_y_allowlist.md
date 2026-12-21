@@ -38,9 +38,10 @@ Es un problema estructural del allowlist por IP: los CDN comparten rangos, así 
 1. **Squid** corre como el usuario de sistema `proxy` y sólo acepta conexiones a los dominios permitidos (`acl dstdomain .github.com .githubusercontent.com .githubassets.com .github.io`). Todo lo demás recibe un 403.
 2. **iptables** aplica `OUTPUT DROP` por defecto y deja salir únicamente a los procesos del uid `proxy` (`-m owner --uid-owner`). Como el alumno no es root, no puede hacerse pasar por el proxy.
 3. **Las herramientas usan el proxy**: `http_proxy`/`https_proxy` en el entorno, `git config --global http.proxy`, y `--proxy-server` en Chrome.
-4. **SSH contra GitHub** queda permitido por rangos de IP propios de GitHub (140.82.112.0/20 y otros), para que el alumno pueda usar `git@github.com:...` sin abrir la puerta a ningún otro servicio.
-5. **No hay caché en disco** de lo que el alumno descarga (`cache deny all`).
-6. **La allowlist es configurable** por el profesor, en un solo lugar: `contenedor/squid.conf`.
+4. **El puente con el chamber** queda permitido: el daemon monitor escucha en el puerto 9300 dentro del contenedor y el chamber se conecta desde el host. Sin una regla que deje salir esas respuestas, el `DROP` por defecto se las comería y el chamber no recibiría nada.
+5. **SSH contra GitHub** queda permitido por rangos de IP propios de GitHub (140.82.112.0/20 y otros), para que el alumno pueda usar `git@github.com:...` sin abrir la puerta a ningún otro servicio.
+6. **No hay caché en disco** de lo que el alumno descarga (`cache deny all`).
+7. **La allowlist es configurable** por el profesor, en un solo lugar: `contenedor/squid.conf`.
 
 ## Alternativas consideradas
 
@@ -52,6 +53,8 @@ Es un problema estructural del allowlist por IP: los CDN comparten rangos, así 
 ## Consecuencias
 
 - **La garantía es real y verificable**: `bash contenedor/test-imagen.sh` levanta el contenedor y comprueba que GitHub se alcanza y que chatgpt.com, claude.ai, api.openai.com y google no.
+- **Si las reglas no se pueden aplicar, el contenedor no arranca**: `allowlist.sh` verifica que la política quedó en DROP y el entrypoint corta si falla. Un contenedor sin control de red es peor que uno que no arranca.
+- El puerto del puente es fijo (9300) porque es el que la allowlist permite; el puerto del host es libre.
 - **El alumno no tiene salida propia**: aunque desactive las variables de proxy o configure git para no usarlo, el firewall lo bloquea.
 - **Hay una caché de DNS**: resolver un dominio no permitido lo muestra el proxy, pero no hay salida.
 - **El contenedor necesita `--cap-add=NET_ADMIN`** (para las reglas de iptables) y `--security-opt seccomp=unconfined` (para el sandbox de namespaces de Chrome). Se documenta en el [ADR-002](002_aislamiento_chamber.md).

@@ -60,6 +60,7 @@ Levanta el contenedor y comprueba:
 docker run -d --name echo-chamber-sesion \
   --cap-add=NET_ADMIN \              # para las reglas de iptables
   --security-opt seccomp=unconfined \ # para el sandbox de namespaces de Chrome
+  -p 127.0.0.1:9300:9300 \           # el puente con el daemon monitor
   -p 127.0.0.1:5901:5901 \
   -p 127.0.0.1:6080:6080 \
   -p 127.0.0.1:8080:8080 \
@@ -68,6 +69,9 @@ docker run -d --name echo-chamber-sesion \
 
 Los puertos se publican **sólo en 127.0.0.1**: en la red del laboratorio el
 contenedor no es alcanzable desde otra máquina.
+
+**El puerto del daemon (9300) es fijo**: es el que la allowlist de red deja
+salir. El puerto del host puede ser otro (la app lo publica).
 
 ## Archivos
 

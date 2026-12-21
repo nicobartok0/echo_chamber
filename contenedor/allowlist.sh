@@ -11,6 +11,10 @@ set -uo pipefail
 CADENA="echo-chamber"
 PUERTO_PROXY=3128
 USUARIO_PROXY="proxy"
+# Puerto en el que escucha el daemon monitor, dentro del contenedor. El
+# chamber se conecta desde el host, asi que hay que dejar salir las respuestas
+# del daemon (o el puerto publicado no sirve para nada).
+PUERTO_PUENTE="${ECHO_PUERTE:-9300}"
 
 # Rangos de GitHub para el protocolo SSH (git@github.com:...). Son rangos
 # propios de GitHub, no compartidos con otros servicios.
@@ -25,7 +29,7 @@ RANGOS_SSH_GITHUB=(
 log() { echo "[allowlist] $*"; }
 
 aplicar() {
-  log "DROP por defecto en la salida"
+  log "aplicando DROP por defecto en la salida"
   iptables -P OUTPUT DROP
   iptables -F OUTPUT
 
@@ -35,13 +39,33 @@ aplicar() {
   # El proxy (squid corre como usuario "proxy") es la unica salida.
   iptables -A OUTPUT -m owner --uid-owner "$USUARIO_PROXY" -j ACCEPT
 
+  # El puente con el chamber: el daemon escucha en $PUERTO_PUENTE y el
+  # chamber se conecta desde el host. Sin esto, el contenedor contesta al
+  # puerto publicado pero las respuestas se pierden en el DROP.
+  iptables -A OUTPUT -p tcp --sport "$PUERTO_PUENTE" -j ACCEPT
+  iptables -A OUTPUT -p tcp --dport "$PUERTO_PUENTE" -j ACCEPT
+
   # SSH contra GitHub: el alumno puede usar git@github.com:...
   for rango in "${RANGOS_SSH_GITHUB[@]}"; do
     iptables -A OUTPUT -p tcp --dport 22 -d "$rango" -j ACCEPT
   done
 
   log "el proxy es la unica salida (uid $USUARIO_PROXY, puerto $PUERTO_PROXY)"
+  log "puente con el chamber abierto en el puerto $PUERTO_PUENTE"
   log "SSH habilitado solo hacia los rangos de GitHub"
+
+  # Si las reglas no se pudieron aplicar (falta NET_ADMIN), el contenedor
+  # queda abierto de par en par. Es un fallo grave: hay que notarlo.
+  if ! iptables -S OUTPUT >/dev/null 2>&1; then
+    log "ERROR: no se pudieron leer las reglas de iptables."
+    log "El contenedor se lanzo sin --cap-add=NET_ADMIN: no hay red controlada."
+    return 1
+  fi
+  if ! iptables -S OUTPUT 2>/dev/null | grep -q '^-P OUTPUT DROP'; then
+    log "ERROR: la politica de salida no es DROP."
+    return 1
+  fi
+  log "reglas verificadas"
 }
 
 verificar() {
@@ -60,7 +84,7 @@ verificar() {
 }
 
 case "${1:-aplicar}" in
-  aplicar) aplicar ;;
+  aplicar) aplicar || exit 1 ;;
   verificar) verificar ;;
   *)
     echo "uso: allowlist.sh [aplicar|verificar]" >&2

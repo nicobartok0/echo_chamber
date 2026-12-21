@@ -13,6 +13,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
       - name: Construir la imagen
         run: bash contenedor/build-image.sh
 
@@ -21,3 +28,8 @@ jobs:
 
       - name: Tests del daemon monitor
         run: bash contenedor/test-daemon.sh
+
+      - name: Integracion del puente con el daemon
+        run: npx vitest run test/integracion-puente.test.ts
+        env:
+          ECHO_IMAGEN_CONTENEDOR: echo-chamber:latest

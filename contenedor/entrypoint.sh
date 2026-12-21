@@ -78,8 +78,13 @@ if ! pgrep -x squid >/dev/null 2>&1; then
 fi
 
 # --- reglas de red ---------------------------------------------------------
+# Si la allowlist no se puede aplicar, el contenedor queda sin control de red:
+# es un fallo grave, no se sigue.
 log "aplicando la allowlist de red"
-allowlist.sh aplicar
+if ! allowlist.sh aplicar; then
+  log "ERROR: no se pudo aplicar la allowlist de red. Saliendo."
+  exit 1
+fi
 
 # --- preparacion del daemon monitor --------------------------------------
 log "preparando /run/echo"

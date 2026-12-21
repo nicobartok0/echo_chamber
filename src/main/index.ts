@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { cargarConfiguracion, type Configuracion } from '../config'
+import { Contenedor } from '../contenedor'
+import { PuenteDelDaemon, tokenAleatorio } from '../daemon'
 import { ClienteDelHelper } from '../helper/cliente'
 import { clasificar } from '../monitor/clasificador'
 import { ClienteDeSesion } from '../session/cliente'
@@ -10,7 +12,13 @@ import { reducir, SESION_INICIAL, type Sesion } from '../session/estado'
 let ventana: BrowserWindow | null = null
 let cliente: ClienteDeSesion | null = null
 let sesion: Sesion = SESION_INICIAL
+let contenedor: Contenedor | null = null
 const helper = new ClienteDelHelper()
+
+let configuracion: Configuracion
+let puente: PuenteDelDaemon
+/** Token que el daemon exige: evita que otro contenedor se conecte. */
+const tokenDelPuente = tokenAleatorio()
 
 function rutaPreload(): string {
   const mjs = join(__dirname, '../preload/index.mjs')
@@ -34,10 +42,64 @@ async function crearVentana(): Promise<void> {
   await ventana.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-function conectar(
-  configuracion: Configuracion,
-  credenciales: { key: string; mail: string; contrasena: string },
-): void {
+/** Cierra el contenedor de la sesion (lo destruye con su home). */
+async function detenerContenedor(): Promise<void> {
+  if (!contenedor) return
+  const actual = contenedor
+  contenedor = null
+  const resultado = await actual.detener()
+  if (resultado.codigo !== 0) {
+    console.error('[chamber] no se pudo detener el contenedor:', resultado.error.trim())
+  }
+}
+
+/** Levanta el contenedor de trabajo y arranca el daemon monitor adentro. */
+async function levantarContenedor(sesionId: string, mail: string): Promise<void> {
+  if (contenedor) return
+
+  contenedor = new Contenedor({
+    imagen: configuracion.imagenContenedor,
+    nombre: configuracion.nombreContenedor,
+    puertoPuente: configuracion.puertoPuente,
+    puertoVnc: configuracion.puertoVnc,
+    puertoNovnc: configuracion.puertoNovnc,
+    puertoCodeServer: configuracion.puertoCodeServer,
+  })
+
+  if (!(await contenedor.existe())) {
+    console.error(
+      '[chamber] la imagen del contenedor no esta cargada:',
+      configuracion.imagenContenedor,
+    )
+    contenedor = null
+    return
+  }
+
+  const arranque = await contenedor.iniciar()
+  if (arranque.codigo !== 0) {
+    console.error('[chamber] no se pudo levantar el contenedor:', arranque.error.trim())
+    contenedor = null
+    return
+  }
+  console.log('[chamber] contenedor levantado')
+
+  const daemon = await contenedor.iniciarDaemon(sesionId, mail, tokenDelPuente)
+  if (daemon.codigo !== 0) {
+    console.error('[chamber] no se pudo arrancar el daemon:', daemon.error.trim())
+  } else {
+    console.log('[chamber] daemon monitor arrancado')
+  }
+
+  ventana?.webContents.send('contenedor:estado', { vivo: true })
+}
+
+/** Manda al server un mensaje que vino del daemon. */
+function reenviarAlServer(mensaje: Parameters<ClienteDeSesion['enviar']>[0]): void {
+  if (!cliente) return
+  cliente.enviar(mensaje)
+}
+
+function conectarSesion(credenciales: { key: string; mail: string; contrasena: string }): void {
   cliente = new ClienteDeSesion({
     url: configuracion.urlServidor,
     credenciales,
@@ -53,9 +115,14 @@ function conectar(
           rol: mensaje.payload.rol,
           reconexion: false,
         })
+        puente.sesion = mensaje.payload.sesion_id
+        void levantarContenedor(mensaje.payload.sesion_id, mensaje.mail)
       }
       if (mensaje.tipo === 'error') {
         sesion = reducir(sesion, { tipo: 'login-rechazado', codigo: mensaje.payload.codigo })
+      }
+      if (mensaje.tipo === 'estado' && mensaje.payload.estado === 'cerrada') {
+        void detenerContenedor()
       }
       ventana?.webContents.send('sesion:mensaje', mensaje)
     },
@@ -64,12 +131,26 @@ function conectar(
 }
 
 app.whenReady().then(async () => {
-  const configuracion = cargarConfiguracion()
+  configuracion = cargarConfiguracion()
+
+  // El puente con el daemon monitor: la app se conecta al puerto publicado
+  // del contenedor. Reintenta solo, porque el daemon arranca después.
+  puente = new PuenteDelDaemon({
+    puerto: configuracion.puertoPuente,
+    token: tokenDelPuente,
+    alMensaje: (mensaje) => reenviarAlServer(mensaje),
+    alEstado: (conectado) => {
+      console.log(`[chamber] daemon monitor ${conectado ? 'conectado' : 'desconectado'}`)
+      ventana?.webContents.send('daemon:estado', conectado)
+    },
+  })
+  puente.conectar()
+  console.log(`[chamber] puente del daemon en 127.0.0.1:${configuracion.puertoPuente}`)
 
   ipcMain.handle(
     'sesion:entrar',
     (_evento, credenciales: { key: string; mail: string; contrasena: string }) => {
-      conectar(configuracion, credenciales)
+      conectarSesion(credenciales)
       return { ok: true }
     },
   )
@@ -77,6 +158,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('sesion:estado', () => sesion)
   ipcMain.handle('helper:estado', () => helper.estado())
   ipcMain.handle('monitor:clasificar', (_evento, accion) => clasificar(accion))
+  ipcMain.handle('contenedor:novnc', () => `http://127.0.0.1:${configuracion.puertoNovnc}/vnc.html`)
 
   await crearVentana()
 
@@ -88,7 +170,9 @@ app.whenReady().then(async () => {
 })
 
 app.on('window-all-closed', () => {
+  void detenerContenedor()
   cliente?.cerrar()
+  void puente.cerrar()
   if (process.platform !== 'darwin') {
     app.quit()
   }

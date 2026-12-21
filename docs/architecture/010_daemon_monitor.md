@@ -40,7 +40,10 @@ contenedor
 
 - El **command-watcher** envuelve el shell del alumno: ve la línea de comandos y la salida. De ahí salen los hitos (`git clone` exitoso → `repositorio_clonado`; `git push` exitoso → `repositorio_pusheado`) y la clasificación de comandos sospechosos (`sudo`, `kill`, `curl` a destinos no permitidos).
 - El **classifier** aplica las reglas del catálogo de `/shared/eventos.md` y decide si un evento es `sospechoso` o `crítico`.
-- El daemon **no habla directamente con el Echo Server**: escribe en el socket local y el cliente de sesión del chamber es el único que habla con el exterior. Así hay un solo camino de reconexión, un solo búfer y un solo lugar donde están las credenciales.
+- El daemon **no habla directamente con el Echo Server**: se comunica con la app de Electron, que es la única que habla con el exterior. Así hay un solo camino de reconexión, un solo búfer y un solo lugar donde están las credenciales.
+- **El puente es un puerto TCP, no un socket Unix**: el daemon corre en Linux y la app en Windows, así que no hay un socket en común. Además el puerto va al revés de lo que se suele hacer: **el daemon escucha adentro del contenedor (9300) y la app se conecta al puerto publicado** (`127.0.0.1:<puerto> → 9300`). Si la app escuchara en el host, Docker no podría publicar ese mismo puerto para el contenedor.
+- El puerto se publica **sólo en 127.0.0.1** y el daemon pide un **token** en el primer mensaje: ningún otro contenedor de la red del laboratorio puede conectarse a falsear eventos.
+- La allowlist de red deja salir las respuestas del daemon en ese puerto (ver [ADR-005](005_red_y_allowlist.md)): con el `DROP` por defecto, las respuestas se perdían y el chamber no recibía nada.
 - **Buffer local**: si el chamber pierde la conexión con el server, los eventos se acumulan en disco dentro del contenedor y se reenvían al reconectar. Al cerrar la sesión, el buffer se vuelca al server y se conserva un **dump local** (contenido del monitoreo + `clipboard_snapshots.txt`) que sirve de evidencia si el alumno se quedó sin internet.
 - El **validador** vive en el mismo proceso root y es el único que decide si la sesión es válida y emite la firma (`sign`).
 

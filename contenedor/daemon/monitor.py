@@ -2,8 +2,8 @@
 Daemon monitor del Echo Chamber.
 
 Vive dentro del contenedor, como root, y es el unico proceso que observa lo
-que hace el alumno. Le habla a la app de Electron por un socket Unix; la app
-es la que habla con el Echo Server (ADR-010).
+que hace el alumno. El chamber se conecta a el por un puerto TCP publicado
+solo en el localhost del host (ver `servidor.py`).
 
 Modulos:
   - teclas:      captura el teclado y resuelve el foco de cada tecla
@@ -13,20 +13,17 @@ Modulos:
   - reglas:      que es sospechoso, que es critico y que se redacta
 
 Reglas de privacidad (SPEC 006):
-  - lo que el alumno escribe en la ventana de GitHub no se registra nunca
+  - lo que el alumno escribe en la pagina de GitHub no se registra nunca
   - los tokens de GitHub se redactan en el keylog
-  - la respuesta a un prompt de contraseña no se registra
+  - la respuesta a un prompt de contrasena no se registra
 """
 from __future__ import annotations
 
-import json
 import os
 import signal
-import socket
 import sys
 import threading
 import time
-from collections import deque
 from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,89 +33,17 @@ import comandos as modulo_comandos  # noqa: E402
 import portapapeles as modulo_portapapeles  # noqa: E402
 import reglas  # noqa: E402
 import teclas as modulo_teclas  # noqa: E402
+from servidor import ServidorDelChamber  # noqa: E402
 
-SOCKET_POR_DEFECTO = '/run/echo/eventos.sock'
 CLASE_NAVEGADOR_GITHUB = 'echo-github'
-LOTE_TECLAS = 20
 INTERVALO_LOTE = 1.0
-
-
-def ahora() -> str:
-    return time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime()) + 'Z'
-
-
-class Emisor:
-    """Manda mensajes del contrato al chamber por un socket Unix."""
-
-    def __init__(self, ruta: str | None = None):
-        self.ruta = ruta or os.environ.get('ECHO_SOCKET', SOCKET_POR_DEFECTO)
-        self.socket: socket.socket | None = None
-        self.pendientes: deque[str] = deque()
-        self.cerrado = False
-
-    def conectar(self) -> bool:
-        if self.cerrado:
-            return False
-        try:
-            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            s.connect(self.ruta)
-            self.socket = s
-            print(f'[daemon] conectado a {self.ruta}', flush=True)
-            return True
-        except OSError:
-            self.socket = None
-            return False
-
-    def desconectar(self) -> None:
-        if self.socket:
-            try:
-                self.socket.close()
-            except OSError:
-                pass
-            self.socket = None
-
-    def enviar(self, mensaje: dict[str, Any]) -> None:
-        linea = json.dumps(mensaje, ensure_ascii=False) + '\n'
-        if self.socket is None:
-            self.pendientes.append(linea)
-            if len(self.pendientes) > 5000:
-                self.pendientes.popleft()
-            return
-        try:
-            self.socket.sendall(linea.encode('utf-8'))
-        except OSError:
-            self.desconectar()
-            self.pendientes.append(linea)
-
-    def vaciar(self) -> None:
-        while self.pendientes:
-            linea = self.pendientes.popleft()
-            if self.socket is None:
-                return
-            try:
-                self.socket.sendall(linea.encode('utf-8'))
-            except OSError:
-                self.desconectar()
-                self.pendientes.append(linea)
-                return
-
-    def mensaje(self, tipo: str, payload: dict[str, Any], sesion_id: str | None, mail: str) -> None:
-        self.enviar(
-            {
-                'tipo': tipo,
-                'sesion_id': sesion_id,
-                'mail': mail,
-                'timestamp': ahora(),
-                'payload': payload,
-            }
-        )
 
 
 class Monitor:
     def __init__(self, sesion_id: str | None = None, mail: str = ''):
         self.sesion_id = sesion_id
         self.mail = mail
-        self.emisor = Emisor()
+        self.servidor = ServidorDelChamber()
         self.capturador = modulo_teclas.CapturadorTeclas()
         self.lote: list[str] = []
         self.ultimo_envio = time.time()
@@ -132,7 +57,10 @@ class Monitor:
 
     def _marcar_tramo(self, inicio: float, fin: float) -> None:
         self.tramos_excluidos.append(
-            {'inicio': time.strftime('%H:%M:%S', time.localtime(inicio)), 'fin': time.strftime('%H:%M:%S', time.localtime(fin))}
+            {
+                'inicio': time.strftime('%H:%M:%S', time.localtime(inicio)),
+                'fin': time.strftime('%H:%M:%S', time.localtime(fin)),
+            }
         )
 
     # -- teclas -------------------------------------------------------------
@@ -153,7 +81,7 @@ class Monitor:
         if tecla.modificadores:
             evento = reglas.clasificar_combinacion([*tecla.modificadores, tecla.caracter])
             if evento:
-                self.emisor.mensaje(
+                self.servidor.enviar(
                     'evento',
                     {
                         'evento': evento.evento,
@@ -174,7 +102,7 @@ class Monitor:
             return
         lote = ''.join(self.lote)
         self.lote = []
-        self.emisor.mensaje(
+        self.servidor.enviar(
             'keystrokes',
             {'teclas': reglas.redactar(lote)},
             self.sesion_id,
@@ -191,7 +119,7 @@ class Monitor:
         if self._foco_es_github():
             # Copia hecha desde la pagina de GitHub: no se registra.
             return
-        self.emisor.mensaje(
+        self.servidor.enviar(
             'clipboard',
             {'contenido': reglas.redactar(contenido)},
             self.sesion_id,
@@ -200,27 +128,24 @@ class Monitor:
 
     # -- archivos ------------------------------------------------------------
     def _al_crear_archivo(self, ruta: str, tipo: str) -> None:
-        self.emisor.mensaje(
-            'archivo',
-            {'ruta': ruta, 'tipo': tipo},
-            self.sesion_id,
-            self.mail,
-        )
+        self.servidor.enviar('archivo', {'ruta': ruta, 'tipo': tipo}, self.sesion_id, self.mail)
 
     # -- comandos -----------------------------------------------------------
     def _seguir_comandos(self) -> None:
         """Sigue el log de comandos del shell del alumno."""
 
         def avisar(tipo: str, payload: dict[str, Any]) -> None:
-            self.emisor.mensaje(tipo, payload, self.sesion_id, self.mail)
+            self.servidor.enviar(tipo, payload, self.sesion_id, self.mail)
 
         modulo_comandos.seguir(modulo_comandos.RUTA_LOG_POR_DEFECTO, avisar)
 
     # -- ciclo --------------------------------------------------------------
     def correr(self) -> None:
         print('[daemon] iniciando monitor', flush=True)
-        while not self.emisor.conectar():
-            time.sleep(1)
+        # El servidor acepta conexiones en un hilo aparte: si aceptara en el
+        # hilo principal, la captura nunca empezaria.
+        threading.Thread(target=self.servidor.servir, daemon=True).start()
+        time.sleep(0.5)
         self.capturador.iniciar()
         print('[daemon] capturando teclado', flush=True)
         threading.Thread(target=self._seguir_comandos, daemon=True).start()
@@ -234,13 +159,12 @@ class Monitor:
             ahora_t = time.time()
             if ahora_t - self.ultimo_envio >= INTERVALO_LOTE:
                 self.enviar_lote()
-                self.emisor.vaciar()
                 self.ultimo_envio = ahora_t
 
     def detener(self) -> None:
         self.enviar_lote()
         self.capturador.detener()
-        self.emisor.desconectar()
+        self.servidor.cerrar()
 
 
 def main() -> int:
