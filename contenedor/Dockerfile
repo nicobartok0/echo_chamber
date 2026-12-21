@@ -71,6 +71,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         xterm \
         squid \
         iptables \
+        x11-xserver-utils \
+        xinput \
         libc-bin \
     && rm -rf /var/lib/apt/lists/*
 
@@ -142,6 +144,17 @@ COPY contenedor/squid.conf /etc/squid/squid.conf
 # contrasenas, sin telemetria y sin extensiones. Asi la contrasena del alumno
 # no queda guardada en el perfil del navegador.
 COPY contenedor/chrome-policy.json /etc/opt/chrome/policies/managed/echo-chamber.json
+
+# ---------------------------------------------------------------------------
+# Daemon monitor
+#
+# Corre como root dentro del contenedor y es el unico proceso que observa al
+# alumno. El shell del alumno anota cada comando en un log que el daemon
+# sigue. Ver contenedor/daemon/README.md.
+# ---------------------------------------------------------------------------
+COPY contenedor/daemon/ /opt/echo-daemon/
+RUN cat /opt/echo-daemon/bashrc-echo.sh >> /home/alumno/.bashrc \
+    && chown alumno:alumno /home/alumno/.bashrc
 
 # ---------------------------------------------------------------------------
 # Utilidades del contenedor

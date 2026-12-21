@@ -81,9 +81,16 @@ fi
 log "aplicando la allowlist de red"
 allowlist.sh aplicar
 
+# --- preparacion del daemon monitor --------------------------------------
+log "preparando /run/echo"
+mkdir -p /run/echo
+chmod 777 /run/echo
+touch /run/echo/comandos.log
+chmod 666 /run/echo/comandos.log
+
 # --- code-server (como el alumno) -----------------------------------------
 log "code-server en :$CODE_SERVER_PORT"
-su alumno -c "code-server \
+su alumno -c "ECHO_COMANDOS_LOG=/run/echo/comandos.log code-server \
   --bind-addr 0.0.0.0:$CODE_SERVER_PORT \
   --auth none \
   --disable-telemetry \
@@ -117,6 +124,7 @@ websockify --web=/usr/share/novnc "$NOVNC_PORT" "localhost:$VNC_PORT" >/tmp/webs
 log "Chromium de GitHub (sin foco)"
 su alumno -c "$PROXY_ENV google-chrome --disable-dev-shm-usage \
   --proxy-server=$PROXY_URL \
+  --proxy-bypass-list='127.0.0.1;localhost' \
   --user-data-dir=$HOME_ALUMNO/.chrome-github \
   --class=echo-github \
   --no-first-run --no-default-browser-check \
@@ -128,8 +136,10 @@ sleep 5
 log "Chromium del editor (con el foco)"
 su alumno -c "$PROXY_ENV google-chrome --disable-dev-shm-usage \
   --proxy-server=$PROXY_URL \
+  --proxy-bypass-list='127.0.0.1;localhost' \
   --user-data-dir=$HOME_ALUMNO/.chrome-editor \
   --class=echo-editor \
+  --no-first-run --no-default-browser-check \
   --start-maximized \
   --window-position=0,0 \
   'http://127.0.0.1:$CODE_SERVER_PORT'" >/tmp/chrome-editor.log 2>&1 &
