@@ -20,6 +20,13 @@ import { spawn } from 'node:child_process'
  */
 export const PUERTO_DAEMON_INTERNO = 9300
 
+export interface ReglaAcceso {
+  host: string
+  prefijo_camino?: string
+  prefijo_secreto?: string
+  descripcion?: string
+}
+
 export interface OpcionesContenedor {
   /** Nombre de la imagen (por ejemplo `echo-chamber:latest`). */
   imagen: string
@@ -33,6 +40,11 @@ export interface OpcionesContenedor {
   puertoNovnc?: number
   /** Puerto de code-server en el host. */
   puertoCodeServer?: number
+  /**
+   * Reglas de acceso a endpoints adicionales (SPEC 007 / docs/ruleset.md).
+   * Se pasan al contenedor, que las aplica al proxy antes de arrancar.
+   */
+  endpointsPermitidos?: ReglaAcceso[]
 }
 
 export interface ResultadoComando {
@@ -111,6 +123,13 @@ export class Contenedor {
     }
     if (this.opciones.puertoCodeServer) {
       argumentos.push('-p', `127.0.0.1:${this.opciones.puertoCodeServer}:8080`)
+    }
+
+    if (this.opciones.endpointsPermitidos?.length) {
+      argumentos.push(
+        '-e',
+        `ECHO_ENDPOINTS_PERMITIDOS=${JSON.stringify(this.opciones.endpointsPermitidos)}`,
+      )
     }
 
     argumentos.push(imagen)

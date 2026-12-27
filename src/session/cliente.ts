@@ -6,6 +6,8 @@ export interface Credenciales {
   key: string
   mail: string
   contrasena: string
+  /** Sesion que se quiere reanudar (ventana de gracia). */
+  sesion_id?: string | null
 }
 
 export type EstadoConexion = 'iniciando' | 'conectado' | 'desconectado'
@@ -111,14 +113,14 @@ export class ClienteDeSesion {
   }
 
   private enviarAutenticacion(): void {
-    const { key, mail, contrasena } = this.opciones.credenciales
+    const { key, mail, contrasena, sesion_id } = this.opciones.credenciales
     this.socket?.send(
       JSON.stringify({
         tipo: 'autenticar',
         sesion_id: null,
         mail,
         timestamp: new Date().toISOString(),
-        payload: { key, mail, contrasena },
+        payload: { key, mail, contrasena, ...(sesion_id ? { sesion_id } : {}) },
       }),
     )
   }

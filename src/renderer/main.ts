@@ -12,6 +12,7 @@ interface EchoApi {
   estadoHelper: () => Promise<string>
   onEstadoConexion: (callback: (estado: string) => void) => void
   onMensaje: (callback: (mensaje: unknown) => void) => void
+  onError: (callback: (error: { codigo: string; mensaje: string }) => void) => void
 }
 
 declare global {
@@ -62,5 +63,12 @@ formulario?.addEventListener('submit', (evento) => {
 window.echo.onEstadoConexion((estado) => {
   if (conexion) {
     conexion.textContent = `Conexion con el servidor: ${estado}`
+  }
+})
+
+window.echo.onError(({ mensaje }) => {
+  if (error) {
+    error.textContent = mensaje
+    error.classList.remove('oculto')
   }
 })

@@ -21,6 +21,11 @@ const api = {
   onMensaje: (callback: (mensaje: unknown) => void): void => {
     ipcRenderer.on('sesion:mensaje', (_evento, mensaje: unknown) => callback(mensaje))
   },
+  onError: (callback: (error: { codigo: string; mensaje: string }) => void): void => {
+    ipcRenderer.on('sesion:error', (_evento, error: { codigo: string; mensaje: string }) =>
+      callback(error),
+    )
+  },
 }
 
 export type EchoChamberApi = typeof api

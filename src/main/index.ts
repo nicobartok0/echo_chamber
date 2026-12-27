@@ -2,11 +2,12 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { cargarConfiguracion, type Configuracion } from '../config'
-import { Contenedor } from '../contenedor'
+import { Contenedor, type ReglaAcceso } from '../contenedor'
 import { PuenteDelDaemon, tokenAleatorio } from '../daemon'
 import { ClienteDelHelper } from '../helper/cliente'
 import { clasificar } from '../monitor/clasificador'
 import { ClienteDeSesion } from '../session/cliente'
+import { cargarSesion, guardarSesion } from '../session/persistencia'
 import { reducir, SESION_INICIAL, type Sesion } from '../session/estado'
 
 let ventana: BrowserWindow | null = null
@@ -23,6 +24,10 @@ const tokenDelPuente = tokenAleatorio()
 function rutaPreload(): string {
   const mjs = join(__dirname, '../preload/index.mjs')
   return existsSync(mjs) ? mjs : join(__dirname, '../preload/index.js')
+}
+
+function rutaDeLaSesion(): string {
+  return join(app.getPath('userData'), 'sesion.json')
 }
 
 async function crearVentana(): Promise<void> {
@@ -54,7 +59,11 @@ async function detenerContenedor(): Promise<void> {
 }
 
 /** Levanta el contenedor de trabajo y arranca el daemon monitor adentro. */
-async function levantarContenedor(sesionId: string, mail: string): Promise<void> {
+async function levantarContenedor(
+  sesionId: string,
+  mail: string,
+  endpointsPermitidos: ReglaAcceso[],
+): Promise<void> {
   if (contenedor) return
 
   contenedor = new Contenedor({
@@ -64,6 +73,7 @@ async function levantarContenedor(sesionId: string, mail: string): Promise<void>
     puertoVnc: configuracion.puertoVnc,
     puertoNovnc: configuracion.puertoNovnc,
     puertoCodeServer: configuracion.puertoCodeServer,
+    endpointsPermitidos,
   })
 
   if (!(await contenedor.existe())) {
@@ -100,9 +110,17 @@ function reenviarAlServer(mensaje: Parameters<ClienteDeSesion['enviar']>[0]): vo
 }
 
 function conectarSesion(credenciales: { key: string; mail: string; contrasena: string }): void {
+  // Si hay una sesion guardada del mismo alumno, se intenta reanudar
+  // (ventana de gracia de 20 minutos).
+  const guardada = cargarSesion(rutaDeLaSesion())
+  const reanudar =
+    guardada && guardada.mail === credenciales.mail && guardada.key === credenciales.key
+      ? guardada.sesion_id
+      : null
+
   cliente = new ClienteDeSesion({
     url: configuracion.urlServidor,
-    credenciales,
+    credenciales: { ...credenciales, sesion_id: reanudar },
     alEstado: (estado) => {
       ventana?.webContents.send('sesion:estado', estado)
     },
@@ -113,13 +131,27 @@ function conectarSesion(credenciales: { key: string; mail: string; contrasena: s
           sesion_id: mensaje.payload.sesion_id,
           mail: mensaje.mail,
           rol: mensaje.payload.rol,
-          reconexion: false,
+          reconexion: reanudar !== null,
         })
         puente.sesion = mensaje.payload.sesion_id
-        void levantarContenedor(mensaje.payload.sesion_id, mensaje.mail)
+        guardarSesion(rutaDeLaSesion(), {
+          sesion_id: mensaje.payload.sesion_id,
+          mail: mensaje.mail,
+          key: credenciales.key,
+          guardada_en: new Date().toISOString(),
+        })
+        void levantarContenedor(
+          mensaje.payload.sesion_id,
+          mensaje.mail,
+          mensaje.payload.endpoints_permitidos as ReglaAcceso[],
+        )
       }
       if (mensaje.tipo === 'error') {
         sesion = reducir(sesion, { tipo: 'login-rechazado', codigo: mensaje.payload.codigo })
+        ventana?.webContents.send('sesion:error', {
+          codigo: mensaje.payload.codigo,
+          mensaje: mensaje.payload.mensaje,
+        })
       }
       if (mensaje.tipo === 'estado' && mensaje.payload.estado === 'cerrada') {
         void detenerContenedor()

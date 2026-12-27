@@ -33,3 +33,9 @@ jobs:
         run: npx vitest run test/integracion-puente.test.ts
         env:
           ECHO_IMAGEN_CONTENEDOR: echo-chamber:latest
+
+      - name: Clonar el repo del servidor
+        run: git clone --depth 1 https://github.com/nicobartok0/echo_server.git ../echo_server
+
+      - name: Integracion del chamber contra el server
+        run: npx vitest run test/integracion-servidor.test.ts

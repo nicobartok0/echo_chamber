@@ -64,6 +64,13 @@ log "openbox"
 openbox >/tmp/openbox.log 2>&1 &
 
 # --- squid: la unica salida a internet -------------------------------------
+# El ruleset del auspicio (SPEC 007) se aplica antes de arrancar el proxy.
+if [[ -n "${ECHO_ENDPOINTS_PERMITIDOS:-}" ]]; then
+  log "aplicando el ruleset de endpoints"
+  python3 /opt/echo-daemon/generar-squid.py "$ECHO_ENDPOINTS_PERMITIDOS" /etc/squid/squid.conf \
+    || { log "ERROR: no se pudo generar la configuracion del proxy"; exit 1; }
+fi
+
 log "squid en :$PROXY_PORT"
 squid -N -f /etc/squid/squid.conf >/tmp/squid.log 2>&1 &
 tail -F /var/log/squid/access.log >>/tmp/squid.log 2>&1 &
