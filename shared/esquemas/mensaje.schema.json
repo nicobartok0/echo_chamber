@@ -24,7 +24,9 @@
         "firma",
         "pantalla",
         "streaming",
-        "reglaset"
+        "reglaset",
+        "peticion_firma",
+        "respuesta_firma"
       ]
     },
     "sesion_id": {
@@ -511,6 +513,66 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "peticion_firma"
+          }
+        },
+        "required": ["tipo"]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "repositorio"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "repositorio": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "respuesta_firma"
+          }
+        },
+        "required": ["tipo"]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "repositorio", "validado"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "repositorio": {
+                "type": "string"
+              },
+              "validado": {
+                "type": "boolean"
+              },
+              "motivo": {
+                "type": ["string", "null"]
               }
             }
           }

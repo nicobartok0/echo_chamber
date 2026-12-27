@@ -10,17 +10,26 @@ import {
   quitarTodas as quitarPoliticas,
 } from '../helper/politicas'
 import { clasificar } from '../monitor/clasificador'
+import type { Mensaje } from '../contrato/tipos'
 import { ClienteDeSesion } from '../session/cliente'
+import { evaluarFirma, mensajeDeFirma, type EstadoDeFirma } from '../session/firma'
 import { cargarSesion, guardarSesion } from '../session/persistencia'
 import { reducir, SESION_INICIAL, type Sesion } from '../session/estado'
 
 let ventana: BrowserWindow | null = null
 let cliente: ClienteDeSesion | null = null
 let sesion: Sesion = SESION_INICIAL
+/** Estado de la entrega: lo que hace falta para decidir si se firma. */
+const estadoDeFirma: EstadoDeFirma = {
+  firmado: false,
+  intentosDeSalida: 0,
+  ultimoHito: null,
+}
 let contenedor: Contenedor | null = null
 const helper = new ClienteDelHelper({
   alAviso: (aviso) => {
-    // El helper avisa de los intentos de salirse del chamber.
+    // El helper avisa de los intentos de salirse del chamber: invalidan la entrega.
+    estadoDeFirma.intentosDeSalida += 1
     ventana?.webContents.send('chamber:aviso', {
       titulo: 'Intento de salir del entorno',
       detalle: aviso.detalle,
@@ -132,9 +141,31 @@ async function levantarContenedor(
 }
 
 /** Manda al server un mensaje que vino del daemon. */
-function reenviarAlServer(mensaje: Parameters<ClienteDeSesion['enviar']>[0]): void {
+function reenviarAlServer(mensaje: Mensaje): void {
   if (!cliente) return
   cliente.enviar(mensaje)
+}
+
+/** Manda un mensaje al daemon del contenedor. */
+function enviarAlDaemon(mensaje: Mensaje): void {
+  puente?.enviar(mensaje)
+}
+
+/**
+ * Un mensaje del daemon: actualiza el estado local y lo reenvia al server.
+ */
+function mensajeDelDaemon(mensaje: Mensaje): void {
+  if (mensaje.tipo === 'hito') {
+    estadoDeFirma.ultimoHito = mensaje.payload.hito
+    // El push exitoso es lo que habilita la firma.
+    if (mensaje.payload.hito === 'repositorio_pusheado' && sesion.sesion_id) {
+      sesion = reducir(sesion, {
+        tipo: 'push-exitoso',
+        repositorio: mensaje.payload.nombre,
+      })
+    }
+  }
+  reenviarAlServer(mensaje)
 }
 
 function conectarSesion(credenciales: { key: string; mail: string; contrasena: string }): void {
@@ -184,10 +215,56 @@ function conectarSesion(credenciales: { key: string; mail: string; contrasena: s
       if (mensaje.tipo === 'estado' && mensaje.payload.estado === 'cerrada') {
         void detenerContenedor()
       }
+      if (mensaje.tipo === 'hito') {
+        estadoDeFirma.ultimoHito = mensaje.payload.hito
+      }
+      if (mensaje.tipo === 'peticion_firma') {
+        responderLaFirma(mensaje.payload.id, mensaje.payload.repositorio)
+      }
       ventana?.webContents.send('sesion:mensaje', mensaje)
     },
   })
   cliente.conectar()
+}
+
+/**
+ * El alumno ejecuto `sign <repositorio>`: el daemon nos pasa la peticion y
+ * nosotros decidimos si la entrega es valida.
+ */
+function responderLaFirma(id: string, repositorio: string): void {
+  const resultado = evaluarFirma(sesion, repositorio, estadoDeFirma)
+  estadoDeFirma.firmado = true
+
+  // 1. La respuesta al daemon, que la muestra en la terminal del alumno.
+  const respuesta: Mensaje = {
+    tipo: 'respuesta_firma',
+    sesion_id: sesion.sesion_id,
+    mail: sesion.mail ?? '',
+    timestamp: new Date().toISOString(),
+    payload: {
+      id,
+      repositorio,
+      validado: resultado.validado,
+      motivo: resultado.motivo,
+    },
+  }
+  enviarAlDaemon(respuesta)
+
+  // 2. La firma para el Echo Server.
+  cliente?.enviar(mensajeDeFirma(sesion, repositorio, resultado))
+
+  ventana?.webContents.send('chamber:aviso', {
+    titulo: resultado.validado ? 'Entrega firmada' : 'No se pudo firmar',
+    detalle: resultado.validado
+      ? `La entrega de ${repositorio} quedo registrada.`
+      : (resultado.motivo ?? 'La entrega no es valida.'),
+    nivel: resultado.validado ? 'ok' : 'error',
+  })
+
+  if (resultado.validado) {
+    sesion = reducir(sesion, { tipo: 'firma-enviada', repositorio, validado: true })
+    void detenerContenedor()
+  }
 }
 
 app.whenReady().then(async () => {
@@ -198,7 +275,7 @@ app.whenReady().then(async () => {
   puente = new PuenteDelDaemon({
     puerto: configuracion.puertoPuente,
     token: tokenDelPuente,
-    alMensaje: (mensaje) => reenviarAlServer(mensaje),
+    alMensaje: (mensaje) => mensajeDelDaemon(mensaje),
     alEstado: (conectado) => {
       console.log(`[chamber] daemon monitor ${conectado ? 'conectado' : 'desconectado'}`)
       ventana?.webContents.send('daemon:estado', conectado)

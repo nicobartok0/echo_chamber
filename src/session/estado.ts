@@ -126,7 +126,9 @@ export function puedeFirmar(
   if (estado.repositorioConPush !== repositorio) {
     return {
       ok: false,
-      motivo: `El ultimo push exitoso fue de "${estado.repositorioConPush ?? 'ninguno'}".`,
+      motivo:
+        `El ultimo push exitoso fue de "${estado.repositorioConPush ?? 'ninguno'}", ` +
+        `no de "${repositorio}".`,
     }
   }
   return { ok: true }

@@ -98,6 +98,9 @@ mkdir -p /run/echo
 chmod 777 /run/echo
 touch /run/echo/comandos.log
 chmod 666 /run/echo/comandos.log
+# El comando `sign` del alumno deja aca su peticion.
+touch /run/echo/firma.peticion /run/echo/firma.respuesta
+chmod 666 /run/echo/firma.peticion /run/echo/firma.respuesta
 
 # --- code-server (como el alumno) -----------------------------------------
 log "code-server en :$CODE_SERVER_PORT"

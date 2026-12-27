@@ -20,23 +20,25 @@ El server es la autoridad sobre el reloj de la sesión: los `timestamp` que se g
 
 ## 2. Tipos de mensaje
 
-| tipo             | dirección        | payload                                    | propósito                                                                                                  |
-| ---------------- | ---------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `autenticar`     | chamber → server | `key`, `mail`, `contrasena`                | Primer mensaje del chamber: pide abrir la sesión.                                                          |
-| `autenticado`    | server → chamber | `sesion_id`, `rol`, `endpoints_permitidos` | El server aceptó la sesión, asigna el `sesion_id` y manda el ruleset de endpoints del auspicio (SPEC 007). |
-| `reglaset`       | server → chamber | `endpoints_permitidos`                     | El profesor cambió las reglas de acceso a endpoints durante el examen.                                     |
-| `error`          | server → chamber | `codigo`, `mensaje`                        | El server rechazó algo. Ver §2.1 para los códigos.                                                         |
-| `hito`           | chamber → server | `hito`, `nombre`                           | Se alcanzó un hito de la sesión.                                                                           |
-| `evento`         | chamber → server | `evento`, `severidad`, `detalle`           | Ocurrió un evento sospechoso o una actividad sospechosa crítica.                                           |
-| `keystrokes`     | chamber → server | `teclas`                                   | Lote de teclas capturadas por el keylogger.                                                                |
-| `clipboard`      | chamber → server | `contenido`                                | Snapshot del portapapeles al momento de una copia.                                                         |
-| `archivo`        | chamber → server | `ruta`, `tipo`                             | Se creó una carpeta o un archivo.                                                                          |
-| `comando`        | chamber → server | `comando`, `resultado`                     | Comando ejecutado por el alumno en la terminal y su desenlace.                                             |
-| `estado`         | chamber → server | `estado`                                   | Cambio de estado de la sesión.                                                                             |
-| `consentimiento` | chamber → server | `timestamp`                                | El alumno aceptó el aviso de privacidad previo al login.                                                   |
-| `firma`          | chamber → server | `validado`, `repositorio`                  | Firma de la entrega.                                                                                       |
-| `pantalla`       | chamber → server | `frame`                                    | Fotograma de la pantalla del chamber (sólo bajo demanda del profesor).                                     |
-| `streaming`      | server → chamber | `activo`                                   | El server pide o deja de pedir el streaming de pantalla de esa sesión.                                     |
+| tipo              | dirección        | payload                                    | propósito                                                                                                  |
+| ----------------- | ---------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `autenticar`      | chamber → server | `key`, `mail`, `contrasena`                | Primer mensaje del chamber: pide abrir la sesión.                                                          |
+| `autenticado`     | server → chamber | `sesion_id`, `rol`, `endpoints_permitidos` | El server aceptó la sesión, asigna el `sesion_id` y manda el ruleset de endpoints del auspicio (SPEC 007). |
+| `reglaset`        | server → chamber | `endpoints_permitidos`                     | El profesor cambió las reglas de acceso a endpoints durante el examen.                                     |
+| `error`           | server → chamber | `codigo`, `mensaje`                        | El server rechazó algo. Ver §2.1 para los códigos.                                                         |
+| `hito`            | chamber → server | `hito`, `nombre`                           | Se alcanzó un hito de la sesión.                                                                           |
+| `evento`          | chamber → server | `evento`, `severidad`, `detalle`           | Ocurrió un evento sospechoso o una actividad sospechosa crítica.                                           |
+| `keystrokes`      | chamber → server | `teclas`                                   | Lote de teclas capturadas por el keylogger.                                                                |
+| `clipboard`       | chamber → server | `contenido`                                | Snapshot del portapapeles al momento de una copia.                                                         |
+| `archivo`         | chamber → server | `ruta`, `tipo`                             | Se creó una carpeta o un archivo.                                                                          |
+| `comando`         | chamber → server | `comando`, `resultado`                     | Comando ejecutado por el alumno en la terminal y su desenlace.                                             |
+| `estado`          | chamber → server | `estado`                                   | Cambio de estado de la sesión.                                                                             |
+| `consentimiento`  | chamber → server | `timestamp`                                | El alumno aceptó el aviso de privacidad previo al login.                                                   |
+| `firma`           | chamber → server | `validado`, `repositorio`                  | Firma de la entrega.                                                                                       |
+| `peticion_firma`  | daemon → chamber | `id`, `repositorio`                        | El alumno ejecutó `sign <repositorio>`; el chamber decide si la entrega es válida.                         |
+| `respuesta_firma` | chamber → daemon | `id`, `repositorio`, `validado`, `motivo`  | La respuesta: el daemon la muestra en la terminal del alumno.                                              |
+| `pantalla`        | chamber → server | `frame`                                    | Fotograma de la pantalla del chamber (sólo bajo demanda del profesor).                                     |
+| `streaming`       | server → chamber | `activo`                                   | El server pide o deja de pedir el streaming de pantalla de esa sesión.                                     |
 
 ### 2.1. Códigos de error
 
@@ -69,6 +71,14 @@ Una regla de acceso habilita un destino para el alumno, ademas de GitHub:
 
 El ruleset viaja en `autenticado` y se puede actualizar con `reglaset`.
 Ver la spec `007_ruleset_de_endpoints` (chamber).
+
+### 2.3. El flujo de la firma
+
+1. El alumno escribe `sign "examen"` en la terminal del contenedor.
+2. El comando `sign` deja la petición en `/run/echo/firma.peticion` y espera la respuesta.
+3. El daemon la lee y le manda `peticion_firma` al chamber.
+4. El chamber decide: la entrega es válida si hubo un push exitoso de ese repositorio, la sesión no se interrumpió y no hubo intentos de salida.
+5. El chamber responde `respuesta_firma` (que el daemon muestra en la terminal) y manda `firma` al Echo Server, que la registra y la guarda en el reservorio.
 
 ## 3. Catálogo de hitos
 

@@ -113,6 +113,14 @@ export class PuenteDelDaemon {
     this.opciones.alMensaje(mensaje)
   }
 
+  /** Manda un mensaje al daemon (por ejemplo, la respuesta a una firma). */
+  enviar(mensaje: Mensaje): void {
+    if (!this.socket || !this.socket.writable) {
+      return
+    }
+    this.socket.write(JSON.stringify(mensaje) + '\n')
+  }
+
   private programarReintento(): void {
     if (this.cerrado || this.reintento) return
     this.reintento = setTimeout(() => {

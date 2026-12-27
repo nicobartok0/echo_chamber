@@ -82,6 +82,10 @@ class Cliente:
                 break
         return recibidos
 
+    def enviar(self, mensaje: dict) -> None:
+        """Manda un mensaje al daemon (el chamber hablando)."""
+        self.sock.sendall((json.dumps(mensaje) + '\n').encode('utf-8'))
+
     def cerrar(self) -> None:
         try:
             self.sock.close()

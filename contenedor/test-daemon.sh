@@ -36,7 +36,8 @@ for test in \
   'python3 test_teclas.py' \
   'python3 test_daemon.py' \
   'python3 test_portapapeles.py' \
-  'python3 test_exclusion.py'; do
+  'python3 test_exclusion.py' \
+  'python3 test_sign.py'; do
   echo
   echo "==> $test"
   if ! docker exec -w /opt/echo-daemon -e DISPLAY=:1 "$CONTENEDOR" bash -c "$test"; then

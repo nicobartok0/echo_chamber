@@ -161,7 +161,8 @@ RUN cat /opt/echo-daemon/bashrc-echo.sh >> /home/alumno/.bashrc \
 # ---------------------------------------------------------------------------
 COPY contenedor/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY contenedor/allowlist.sh /usr/local/bin/allowlist.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/allowlist.sh
+COPY contenedor/sign /usr/local/bin/sign
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/allowlist.sh /usr/local/bin/sign
 
 WORKDIR /home/alumno/workspace
 

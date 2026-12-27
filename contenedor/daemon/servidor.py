@@ -30,9 +30,17 @@ def ahora() -> str:
 class ServidorDelChamber:
     """Escucha al chamber y le manda los mensajes del contrato."""
 
-    def __init__(self, puerto: int | None = None, token: str | None = None):
+    def __init__(
+        self,
+        puerto: int | None = None,
+        token: str | None = None,
+        al_recibir=None,
+    ):
         self.puerto = puerto or int(os.environ.get('ECHO_PUERTE', PUERTO_POR_DEFECTO))
         self.token = token if token is not None else os.environ.get('ECHO_TOKEN', '')
+        # Se llama con cada mensaje que manda el chamber (por ejemplo, la
+        # respuesta a una peticion de firma).
+        self.al_recibir = al_recibir
         self.servidor: socket.socket | None = None
         self.cliente: socket.socket | None = None
         self.hilo: threading.Thread | None = None
@@ -78,8 +86,14 @@ class ServidorDelChamber:
                 buffer += trozo.decode('utf-8', 'replace')
                 while '\n' in buffer:
                     linea, _, buffer = buffer.partition('\n')
-                    if linea.strip():
-                        print(f'[daemon] <- {linea.strip()[:200]}', flush=True)
+                    if not linea.strip():
+                        continue
+                    print(f'[daemon] <- {linea.strip()[:200]}', flush=True)
+                    if self.al_recibir is not None:
+                        try:
+                            self.al_recibir(json.loads(linea))
+                        except (json.JSONDecodeError, ValueError):
+                            pass
         except OSError:
             pass
         finally:

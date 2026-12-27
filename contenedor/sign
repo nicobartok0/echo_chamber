@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# El comando `sign` del alumno.
+#
+#   sign "nombre-del-repositorio"
+#
+# No firma nada por su cuenta: deja la peticion y espera que el chamber
+# (la app de Electron) decida. El chamber es el que sabe si hubo push, si
+# la sesion se interrumpio y si hubo intentos de salida.
+#
+# Ver docs/specs/003_validacion.md y el flujo en shared/eventos.md.
+
+set -uo pipefail
+
+PETICION="${ECHO_FIRMA_PETICION:-/run/echo/firma.peticion}"
+RESPUESTA="${ECHO_FIRMA_RESPUESTA:-/run/echo/firma.respuesta}"
+
+repo="${1:-}"
+if [[ -z "$repo" ]]; then
+    echo "uso: sign <nombre-del-repositorio>"
+    exit 2
+fi
+
+id="$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+
+printf '%s\t%s\n' "$id" "$repo" > "$PETICION"
+
+# Espera la respuesta del chamber (hasta 15 segundos).
+for _ in $(seq 1 150); do
+    if [[ -f "$RESPUESTA" ]]; then
+        respuesta="$(head -n 1 "$RESPUESTA")"
+        IFS=$'\t' read -r id_ repo_ validado motivo <<<"$respuesta"
+        if [[ "$id_" == "$id" ]]; then
+            rm -f "$RESPUESTA"
+            if [[ "$validado" == "true" ]]; then
+                echo "Firma registrada: $repo_"
+                exit 0
+            fi
+            echo "No se pudo firmar: ${motivo:-la entrega no es valida}"
+            exit 1
+        fi
+    fi
+    sleep 0.1
+done
+
+echo "El chamber no respondio. Intenta de nuevo en un momento."
+exit 1
