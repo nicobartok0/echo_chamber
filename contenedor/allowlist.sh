@@ -33,6 +33,10 @@ aplicar() {
   iptables -P OUTPUT DROP
   iptables -F OUTPUT
 
+  # Las respuestas a lo que ya estaba conectado: sin esto, el contenedor no
+  # puede ni contestar un SYN (el SYN-ACK no pertenece a ningun proceso).
+  iptables -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
   # El loopback siempre: el proxy vive en 127.0.0.1.
   iptables -A OUTPUT -o lo -j ACCEPT
 
@@ -44,6 +48,19 @@ aplicar() {
   # puerto publicado pero las respuestas se pierden en el DROP.
   iptables -A OUTPUT -p tcp --sport "$PUERTO_PUENTE" -j ACCEPT
   iptables -A OUTPUT -p tcp --dport "$PUERTO_PUENTE" -j ACCEPT
+
+  # El loopback entra siempre (el proxy y el propio websockify se conectan
+  # por ahi).
+  iptables -A INPUT -i lo -j ACCEPT
+
+  # El display del contenedor (VNC) solo se alcanza desde el gateway del
+  # host: asi ningun otro contenedor de la red puede mirar la pantalla.
+  gateway="$(ip route | awk '/^default/ {print $3; exit}')"
+  if [[ -n "$gateway" ]]; then
+    iptables -A INPUT -p tcp --dport 5901 -s "$gateway" -j ACCEPT
+    iptables -A INPUT -p tcp --dport 5901 -j DROP
+    log "el display (VNC) solo se alcanza desde $gateway"
+  fi
 
   # SSH contra GitHub: el alumno puede usar git@github.com:...
   for rango in "${RANGOS_SSH_GITHUB[@]}"; do

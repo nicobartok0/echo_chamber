@@ -101,6 +101,7 @@ async function levantarContenedor(
   }
 
   ventana?.webContents.send('contenedor:estado', { vivo: true })
+  ventana?.webContents.send('sesion:lista', true)
 }
 
 /** Manda al server un mensaje que vino del daemon. */
@@ -190,7 +191,9 @@ app.whenReady().then(async () => {
   ipcMain.handle('sesion:estado', () => sesion)
   ipcMain.handle('helper:estado', () => helper.estado())
   ipcMain.handle('monitor:clasificar', (_evento, accion) => clasificar(accion))
-  ipcMain.handle('contenedor:novnc', () => `http://127.0.0.1:${configuracion.puertoNovnc}/vnc.html`)
+  // El cliente VNC del renderer se conecta por aca: websockify translate el
+  // protocolo RFB del contenedor.
+  ipcMain.handle('contenedor:display', () => `ws://127.0.0.1:${configuracion.puertoNovnc}/`)
 
   await crearVentana()
 

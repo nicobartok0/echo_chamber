@@ -24,6 +24,7 @@
     "contrato:verificar": "bash scripts/verificar-contrato.sh"
   },
   "dependencies": {
+    "@novnc/novnc": "^1.7.0",
     "ajv": "^8.20.0",
     "ws": "^8.23.4"
   },

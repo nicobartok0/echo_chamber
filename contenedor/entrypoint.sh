@@ -45,7 +45,6 @@ Xvnc "$DISPLAY_NUM" \
   -depth 24 \
   -securityTypes None \
   -AlwaysShared \
-  -localhost \
   -rfbport "$VNC_PORT" \
   >/tmp/xvnc.log 2>&1 &
 
