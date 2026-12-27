@@ -47,6 +47,7 @@ export interface PayloadAutenticar {
   key: string
   mail: string
   contrasena: string
+  sesion_id?: string | null
 }
 
 export interface PayloadAutenticado {

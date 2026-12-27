@@ -67,6 +67,10 @@
               },
               "contrasena": {
                 "type": "string"
+              },
+              "sesion_id": {
+                "type": ["string", "null"],
+                "description": "Sesion que se quiere reanudar (ventana de gracia)."
               }
             }
           }
