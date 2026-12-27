@@ -42,8 +42,13 @@ src/
 ├── renderer/   aviso de privacidad y login
 ├── session/    cliente WebSocket, búfer local y estado de la sesión
 ├── monitor/    clasificación de eventos sospechosos y críticos
-├── helper/     cliente del helper de Windows (servicio SYSTEM)
+├── helper/     cliente del helper de Windows y políticas de sesión
 └── contrato/   tipos generados y validación contra el esquema
+
+helper-windows/  el servicio de Windows (C#) que bloquea las combinaciones
+                  del sistema operativo. Se compila e instala con
+                  `helper-windows/instalar.ps1` (como administrador).
+contenedor/      la imagen del entorno de trabajo y el daemon monitor
 ```
 
 ## Contrato compartido

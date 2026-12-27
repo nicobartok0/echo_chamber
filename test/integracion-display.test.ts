@@ -8,6 +8,8 @@ const ejecutar = promisify(execFile)
 
 const PUERTO_VNC = 5901
 const PUERTO_NOVNC = 6080
+// Distinto del del test del puente: los tests corren en paralelo.
+const PUERTO_PUENTE = 9398
 const IMAGEN = process.env['ECHO_IMAGEN_CONTENEDOR'] ?? 'echo-chamber:latest'
 
 async function imagenDisponible(): Promise<boolean> {
@@ -34,7 +36,7 @@ describe('integracion: el display del contenedor por VNC', () => {
     const contenedor = new Contenedor({
       imagen: IMAGEN,
       nombre: 'echo-chamber-display',
-      puertoPuente: 9399,
+      puertoPuente: PUERTO_PUENTE,
       puertoVnc: PUERTO_VNC,
       puertoNovnc: PUERTO_NOVNC,
     })

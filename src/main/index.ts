@@ -5,6 +5,10 @@ import { cargarConfiguracion, type Configuracion } from '../config'
 import { Contenedor, type ReglaAcceso } from '../contenedor'
 import { PuenteDelDaemon, tokenAleatorio } from '../daemon'
 import { ClienteDelHelper } from '../helper/cliente'
+import {
+  aplicarTodas as aplicarPoliticas,
+  quitarTodas as quitarPoliticas,
+} from '../helper/politicas'
 import { clasificar } from '../monitor/clasificador'
 import { ClienteDeSesion } from '../session/cliente'
 import { cargarSesion, guardarSesion } from '../session/persistencia'
@@ -14,7 +18,30 @@ let ventana: BrowserWindow | null = null
 let cliente: ClienteDeSesion | null = null
 let sesion: Sesion = SESION_INICIAL
 let contenedor: Contenedor | null = null
-const helper = new ClienteDelHelper()
+const helper = new ClienteDelHelper({
+  alAviso: (aviso) => {
+    // El helper avisa de los intentos de salirse del chamber.
+    ventana?.webContents.send('chamber:aviso', {
+      titulo: 'Intento de salir del entorno',
+      detalle: aviso.detalle,
+      nivel: 'aviso',
+    })
+    reenviarAlServer({
+      tipo: 'evento',
+      sesion_id: sesion.sesion_id,
+      mail: sesion.mail ?? '',
+      timestamp: aviso.timestamp,
+      payload: {
+        evento: aviso.evento,
+        severidad: aviso.severidad,
+        detalle: aviso.detalle,
+      },
+    })
+  },
+  alEstado: (conectado) => {
+    console.log(`[chamber] helper de Windows ${conectado ? 'conectado' : 'desconectado'}`)
+  },
+})
 
 let configuracion: Configuracion
 let puente: PuenteDelDaemon
@@ -189,11 +216,20 @@ app.whenReady().then(async () => {
   )
 
   ipcMain.handle('sesion:estado', () => sesion)
-  ipcMain.handle('helper:estado', () => helper.estado())
+  ipcMain.handle('helper:estado', () => ({ disponible: process.platform === 'win32' }))
   ipcMain.handle('monitor:clasificar', (_evento, accion) => clasificar(accion))
   // El cliente VNC del renderer se conecta por aca: websockify translate el
   // protocolo RFB del contenedor.
   ipcMain.handle('contenedor:display', () => `ws://127.0.0.1:${configuracion.puertoNovnc}/`)
+
+  // El helper vigila el teclado (servicio de Windows) y las politicas de la
+  // sesion del alumno: sin el, el Administrador de tareas y el menu Ejecutar
+  // quedan disponibles.
+  helper.conectar()
+  if (process.platform === 'win32') {
+    const aplicadas = await aplicarPoliticas()
+    console.log(`[chamber] politicas de Windows aplicadas: ${aplicadas}`)
+  }
 
   await crearVentana()
 
@@ -207,7 +243,11 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   void detenerContenedor()
   cliente?.cerrar()
-  void puente.cerrar()
+  puente.cerrar()
+  helper.cerrar()
+  if (process.platform === 'win32') {
+    void quitarPoliticas()
+  }
   if (process.platform !== 'darwin') {
     app.quit()
   }
