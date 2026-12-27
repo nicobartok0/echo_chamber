@@ -26,6 +26,14 @@ function tsDe(prop) {
   if (prop.type === 'array') {
     return `${tsDe(prop.items)}[]`
   }
+  if (prop.type === 'object' && prop.properties) {
+    // Objeto con forma definida: se genera en linea.
+    const campos = Object.entries(prop.properties).map(([nombre, definicion]) => {
+      const opcional = (prop.required ?? []).includes(nombre) ? '' : '?'
+      return `${nombre}${opcional}: ${tsDe(definicion)}`
+    })
+    return `{ ${campos.join('; ')} }`
+  }
   if (Array.isArray(prop.type)) {
     return prop.type.map((t) => tsDe({ type: t })).join(' | ')
   }

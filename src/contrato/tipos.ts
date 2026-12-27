@@ -21,6 +21,7 @@ export type TipoMensaje =
   | 'firma'
   | 'pantalla'
   | 'streaming'
+  | 'reglaset'
 
 export type Severidad = 'sospechoso' | 'critico'
 
@@ -51,6 +52,7 @@ export interface PayloadAutenticar {
 export interface PayloadAutenticado {
   sesion_id: string
   rol: "Alumno" | "Profesor"
+  endpoints_permitidos: { host: string; prefijo_camino?: string; prefijo_secreto?: string; descripcion?: string }[]
 }
 
 export interface PayloadError {
@@ -110,6 +112,10 @@ export interface PayloadPantalla {
 
 export interface PayloadStreaming {
   activo: boolean
+}
+
+export interface PayloadReglaset {
+  endpoints_permitidos: { host: string; prefijo_camino?: string; prefijo_secreto?: string; descripcion?: string }[]
 }
 
 export interface MensajeAutenticar extends MensajeBase {
@@ -182,6 +188,11 @@ export interface MensajeStreaming extends MensajeBase {
   payload: PayloadStreaming
 }
 
+export interface MensajeReglaset extends MensajeBase {
+  tipo: 'reglaset'
+  payload: PayloadReglaset
+}
+
 export type Mensaje =
   | MensajeAutenticar
   | MensajeAutenticado
@@ -197,6 +208,7 @@ export type Mensaje =
   | MensajeFirma
   | MensajePantalla
   | MensajeStreaming
+  | MensajeReglaset
 
 export function esTipo<K extends TipoMensaje>(
   mensaje: Mensaje,

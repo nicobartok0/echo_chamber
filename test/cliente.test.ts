@@ -16,7 +16,7 @@ describe('cliente de sesion', () => {
               sesion_id: 'ses_1',
               mail: 'ana@alumnos.um.edu.ar',
               timestamp: new Date().toISOString(),
-              payload: { sesion_id: 'ses_1', rol: 'Alumno' },
+              payload: { sesion_id: 'ses_1', rol: 'Alumno', endpoints_permitidos: [] },
             }),
           )
         }
@@ -50,7 +50,7 @@ describe('cliente de sesion', () => {
               sesion_id: 'ses_1',
               mail: 'ana@alumnos.um.edu.ar',
               timestamp: new Date().toISOString(),
-              payload: { sesion_id: 'ses_1', rol: 'Alumno' },
+              payload: { sesion_id: 'ses_1', rol: 'Alumno', endpoints_permitidos: [] },
             }),
           )
         }

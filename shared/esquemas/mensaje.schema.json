@@ -23,23 +23,35 @@
         "consentimiento",
         "firma",
         "pantalla",
-        "streaming"
+        "streaming",
+        "reglaset"
       ]
     },
     "sesion_id": {
       "type": ["string", "null"],
       "description": "Asignado por el Echo Server. Es null antes del handshake."
     },
-    "mail": { "type": "string" },
+    "mail": {
+      "type": "string"
+    },
     "timestamp": {
       "type": "string",
       "description": "ISO 8601 en UTC."
     },
-    "payload": { "type": "object" }
+    "payload": {
+      "type": "object"
+    }
   },
   "allOf": [
     {
-      "if": { "properties": { "tipo": { "const": "autenticar" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "autenticar"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -47,32 +59,79 @@
             "additionalProperties": false,
             "required": ["key", "mail", "contrasena"],
             "properties": {
-              "key": { "type": "string" },
-              "mail": { "type": "string" },
-              "contrasena": { "type": "string" }
+              "key": {
+                "type": "string"
+              },
+              "mail": {
+                "type": "string"
+              },
+              "contrasena": {
+                "type": "string"
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "autenticado" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "autenticado"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["sesion_id", "rol"],
+            "required": ["sesion_id", "rol", "endpoints_permitidos"],
             "properties": {
-              "sesion_id": { "type": "string" },
-              "rol": { "enum": ["Alumno", "Profesor"] }
+              "sesion_id": {
+                "type": "string"
+              },
+              "rol": {
+                "enum": ["Alumno", "Profesor"]
+              },
+              "endpoints_permitidos": {
+                "type": "array",
+                "description": "Reglas de acceso adicionales del auspicio (ver SPEC 007).",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["host"],
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "prefijo_camino": {
+                      "type": "string"
+                    },
+                    "prefijo_secreto": {
+                      "type": "string"
+                    },
+                    "descripcion": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "error" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "error"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -90,14 +149,23 @@
                   "error_interno"
                 ]
               },
-              "mensaje": { "type": "string" }
+              "mensaje": {
+                "type": "string"
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "hito" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "hito"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -124,7 +192,14 @@
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "evento" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "evento"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -146,15 +221,26 @@
                   "firmar_sin_push"
                 ]
               },
-              "severidad": { "enum": ["sospechoso", "critico"] },
-              "detalle": { "type": "string" }
+              "severidad": {
+                "enum": ["sospechoso", "critico"]
+              },
+              "detalle": {
+                "type": "string"
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "keystrokes" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "keystrokes"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -162,15 +248,26 @@
             "additionalProperties": false,
             "required": ["teclas"],
             "properties": {
-              "teclas": { "type": "string" },
-              "timestamp_inicio": { "type": "string" }
+              "teclas": {
+                "type": "string"
+              },
+              "timestamp_inicio": {
+                "type": "string"
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "clipboard" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "clipboard"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -178,14 +275,23 @@
             "additionalProperties": false,
             "required": ["contenido"],
             "properties": {
-              "contenido": { "type": "string" }
+              "contenido": {
+                "type": "string"
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "archivo" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "archivo"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -193,15 +299,26 @@
             "additionalProperties": false,
             "required": ["ruta", "tipo"],
             "properties": {
-              "ruta": { "type": "string" },
-              "tipo": { "enum": ["archivo", "carpeta"] }
+              "ruta": {
+                "type": "string"
+              },
+              "tipo": {
+                "enum": ["archivo", "carpeta"]
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "comando" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "comando"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -209,16 +326,29 @@
             "additionalProperties": false,
             "required": ["comando", "resultado"],
             "properties": {
-              "comando": { "type": "string" },
-              "resultado": { "enum": ["ok", "error"] },
-              "codigo": { "type": ["number", "null"] }
+              "comando": {
+                "type": "string"
+              },
+              "resultado": {
+                "enum": ["ok", "error"]
+              },
+              "codigo": {
+                "type": ["number", "null"]
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "estado" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "estado"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -235,7 +365,14 @@
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "consentimiento" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "consentimiento"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -243,14 +380,23 @@
             "additionalProperties": false,
             "required": ["timestamp"],
             "properties": {
-              "timestamp": { "type": "string" }
+              "timestamp": {
+                "type": "string"
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "firma" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "firma"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -258,8 +404,12 @@
             "additionalProperties": false,
             "required": ["validado", "repositorio"],
             "properties": {
-              "validado": { "type": "boolean" },
-              "repositorio": { "type": "string" },
+              "validado": {
+                "type": "boolean"
+              },
+              "repositorio": {
+                "type": "string"
+              },
               "motivo": {
                 "type": ["string", "null"],
                 "description": "Por qué no se validó, cuando validado es false."
@@ -270,7 +420,14 @@
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "pantalla" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "pantalla"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -278,15 +435,26 @@
             "additionalProperties": false,
             "required": ["frame"],
             "properties": {
-              "frame": { "type": "string" },
-              "formato": { "enum": ["jpeg", "webp"] }
+              "frame": {
+                "type": "string"
+              },
+              "formato": {
+                "enum": ["jpeg", "webp"]
+              }
             }
           }
         }
       }
     },
     {
-      "if": { "properties": { "tipo": { "const": "streaming" } }, "required": ["tipo"] },
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "streaming"
+          }
+        },
+        "required": ["tipo"]
+      },
       "then": {
         "properties": {
           "payload": {
@@ -294,7 +462,52 @@
             "additionalProperties": false,
             "required": ["activo"],
             "properties": {
-              "activo": { "type": "boolean" }
+              "activo": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "reglaset"
+          }
+        },
+        "required": ["tipo"]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["endpoints_permitidos"],
+            "properties": {
+              "endpoints_permitidos": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["host"],
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "prefijo_camino": {
+                      "type": "string"
+                    },
+                    "prefijo_secreto": {
+                      "type": "string"
+                    },
+                    "descripcion": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
             }
           }
         }

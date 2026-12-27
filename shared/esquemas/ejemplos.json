@@ -15,21 +15,38 @@
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:02:58.000Z",
-    "payload": { "sesion_id": "ses_01HX", "rol": "Alumno" }
+    "payload": {
+      "sesion_id": "ses_01HX",
+      "rol": "Alumno",
+      "endpoints_permitidos": [
+        {
+          "host": "api.um.edu.ar",
+          "prefijo_camino": "/v2",
+          "prefijo_secreto": "um-",
+          "descripcion": "API de ejercicios del curso"
+        }
+      ]
+    }
   },
   "error": {
     "tipo": "error",
     "sesion_id": null,
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:02:58.000Z",
-    "payload": { "codigo": "credenciales_invalidas", "mensaje": "Mail o contrasena incorrectos." }
+    "payload": {
+      "codigo": "credenciales_invalidas",
+      "mensaje": "Mail o contrasena incorrectos."
+    }
   },
   "hito": {
     "tipo": "hito",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:03:11.000Z",
-    "payload": { "hito": "repositorio_clonado", "nombre": "examen-funciones" }
+    "payload": {
+      "hito": "repositorio_clonado",
+      "nombre": "examen-funciones"
+    }
   },
   "evento": {
     "tipo": "evento",
@@ -47,62 +64,100 @@
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:03:15.000Z",
-    "payload": { "teclas": "git clone https://github.com/um/examen.git\n" }
+    "payload": {
+      "teclas": "git clone https://github.com/um/examen.git\n"
+    }
   },
   "clipboard": {
     "tipo": "clipboard",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:05:40.000Z",
-    "payload": { "contenido": "def sumar(a, b):\n    return a + b" }
+    "payload": {
+      "contenido": "def sumar(a, b):\n    return a + b"
+    }
   },
   "archivo": {
     "tipo": "archivo",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:09:12.000Z",
-    "payload": { "ruta": "examen-funciones/solucion.py", "tipo": "archivo" }
+    "payload": {
+      "ruta": "examen-funciones/solucion.py",
+      "tipo": "archivo"
+    }
   },
   "comando": {
     "tipo": "comando",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:09:30.000Z",
-    "payload": { "comando": "git push origin main", "resultado": "ok", "codigo": 0 }
+    "payload": {
+      "comando": "git push origin main",
+      "resultado": "ok",
+      "codigo": 0
+    }
   },
   "estado": {
     "tipo": "estado",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:09:31.000Z",
-    "payload": { "estado": "abierta" }
+    "payload": {
+      "estado": "abierta"
+    }
   },
   "consentimiento": {
     "tipo": "consentimiento",
     "sesion_id": null,
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:02:58.000Z",
-    "payload": { "timestamp": "2026-04-23T14:02:58.000Z" }
+    "payload": {
+      "timestamp": "2026-04-23T14:02:58.000Z"
+    }
   },
   "firma": {
     "tipo": "firma",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:22:05.000Z",
-    "payload": { "validado": true, "repositorio": "examen-funciones", "motivo": null }
+    "payload": {
+      "validado": true,
+      "repositorio": "examen-funciones",
+      "motivo": null
+    }
   },
   "pantalla": {
     "tipo": "pantalla",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:10:00.000Z",
-    "payload": { "frame": "/9j/4AAQSk...", "formato": "jpeg" }
+    "payload": {
+      "frame": "/9j/4AAQSk...",
+      "formato": "jpeg"
+    }
   },
   "streaming": {
     "tipo": "streaming",
     "sesion_id": "ses_01HX",
     "mail": "alumno@alumnos.um.edu.ar",
     "timestamp": "2026-04-23T14:10:01.000Z",
-    "payload": { "activo": true }
+    "payload": {
+      "activo": true
+    }
+  },
+  "reglaset": {
+    "tipo": "reglaset",
+    "sesion_id": "ses_01HX",
+    "mail": "alumno@alumnos.um.edu.ar",
+    "timestamp": "2026-04-23T14:10:00.000Z",
+    "payload": {
+      "endpoints_permitidos": [
+        {
+          "host": "api.um.edu.ar",
+          "prefijo_camino": "/v2"
+        }
+      ]
+    }
   }
 }
