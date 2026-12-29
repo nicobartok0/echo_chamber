@@ -159,9 +159,10 @@ export class Contenedor {
       '-e',
       `ECHO_MAIL=${mail}`,
       this.opciones.nombre,
-      'python3',
-      '-u',
-      '/opt/echo-daemon/monitor.py',
+      'bash',
+      '-c',
+      // El log del daemon queda en el contenedor: sirve para depurar.
+      'python3 -u /opt/echo-daemon/monitor.py > /tmp/daemon.log 2>&1',
     ]
     return this.correr('docker', argumentos)
   }

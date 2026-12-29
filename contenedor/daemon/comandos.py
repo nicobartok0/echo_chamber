@@ -49,21 +49,30 @@ class WatcherComandos:
         self.posicion = 0
         self.ultimo_comando: str | None = None
         self.suprimir_hasta_enter = False
+        # El ultimo repositorio clonado: es sobre el que se hace el push.
+        self.ultimo_repo_clonado: str | None = None
 
     # -- lectura del log ----------------------------------------------------
     def leer_nuevos(self) -> list[str]:
-        """Devuelve las lineas nuevas del log."""
+        """Devuelve las lineas nuevas del log.
+
+        Se lee en modo BINARIO: en modo texto, tell() devuelve una posicion
+        opaca y no se puede restar el tamano de la linea pendiente. Si se
+        hiciera, el siguiente seek() fallaria y el hilo del monitoreo
+        moriria en silencio.
+        """
         if not os.path.exists(self.ruta):
             return []
-        with open(self.ruta, 'r', encoding='utf-8', errors='replace') as archivo:
+        with open(self.ruta, 'rb') as archivo:
             archivo.seek(self.posicion)
-            contenido = archivo.read()
+            datos = archivo.read()
             self.posicion = archivo.tell()
-        if not contenido:
+        if not datos:
             return []
-        lineas = contenido.split('\n')
+        lineas = datos.decode('utf-8', 'replace').split('\n')
         # La ultima puede estar incompleta: se deja para la proxima lectura.
-        self.posicion -= len(lineas[-1].encode('utf-8')) if lineas[-1] else 0
+        if lineas[-1]:
+            self.posicion -= len(lineas[-1].encode('utf-8'))
         return [linea for linea in lineas[:-1] if linea]
 
     # -- procesamiento ------------------------------------------------------
@@ -125,17 +134,27 @@ class WatcherComandos:
         if subcomando == 'clone':
             nombre = reglas.nombre_del_repo(comando)
             if nombre:
+                self.ultimo_repo_clonado = nombre
                 return ('hito', {'hito': 'repositorio_clonado', 'nombre': nombre})
         elif subcomando == 'push':
-            nombre = reglas.nombre_del_repo(comando) or ''
+            # El push es sobre el ultimo repositorio clonado: el comando no
+            # dice el nombre (por ejemplo, "git push origin HEAD:main").
+            nombre = reglas.nombre_del_repo(comando) or self.ultimo_repo_clonado or ''
             return ('hito', {'hito': 'repositorio_pusheado', 'nombre': nombre})
         return None
 
 
 def seguir(ruta: str, al_mensaje: Callable[[str, dict[str, Any]], None]) -> None:
-    """Sigue el log de comandos y avisa cada mensaje."""
+    """Sigue el log de comandos y avisa cada mensaje.
+
+    Si algo falla, se avisa y se sigue: el monitoreo de la terminal no se
+    puede quedar caido en silencio.
+    """
     watcher = WatcherComandos(ruta)
     while True:
-        for tipo, payload in watcher.procesar(watcher.leer_nuevos()):
-            al_mensaje(tipo, payload)
+        try:
+            for tipo, payload in watcher.procesar(watcher.leer_nuevos()):
+                al_mensaje(tipo, payload)
+        except Exception as e:  # noqa: BLE001
+            print(f'[daemon] error leyendo el log de comandos: {e}', flush=True)
         time.sleep(0.2)

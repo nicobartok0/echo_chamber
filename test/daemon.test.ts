@@ -188,7 +188,8 @@ describe('PuenteDelDaemon', () => {
     })
     puente.conectar()
 
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    // El daemon cierra la conexion: el puente reintenta solo.
+    await new Promise((resolve) => setTimeout(resolve, 400))
     expect(recibidos).toHaveLength(0)
 
     for (const conexion of conexiones) conexion.destroy()

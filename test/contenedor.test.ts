@@ -55,7 +55,7 @@ describe('Contenedor', () => {
     expect(argumentos).toContain('ECHO_TOKEN=token-123')
     expect(argumentos).toContain('ECHO_SESION_ID=ses_1')
     expect(argumentos).toContain('ECHO_MAIL=ana@alumnos.um.edu.ar')
-    expect(argumentos).toContain('/opt/echo-daemon/monitor.py')
+    expect(argumentos.join(' ')).toContain('/opt/echo-daemon/monitor.py')
   })
 
   it('comprueba que la imagen este cargada', async () => {

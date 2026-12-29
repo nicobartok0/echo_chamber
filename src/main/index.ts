@@ -136,8 +136,39 @@ async function levantarContenedor(
     console.log('[chamber] daemon monitor arrancado')
   }
 
-  ventana?.webContents.send('contenedor:estado', { vivo: true })
-  ventana?.webContents.send('sesion:lista', true)
+  // El contenedor tarda en levantarse (display, code-server, proxy). El alumno
+  // no debe ver una pantalla en blanco: se espera a que este listo.
+  const listo = await esperarElContenedor()
+  if (!listo) {
+    console.error('[chamber] el contenedor no quedo listo a tiempo')
+  }
+
+  ventana?.webContents.send('contenedor:estado', { vivo: listo })
+  if (listo) {
+    ventana?.webContents.send('sesion:lista', true)
+  }
+}
+
+/**
+ * Espera a que el contenedor este listo: code-server respondiendo y el display
+ * escuchando. Devuelve false si se agota el tiempo.
+ */
+async function esperarElContenedor(timeout = 60_000): Promise<boolean> {
+  const limite = Date.now() + timeout
+  const url = `http://127.0.0.1:${configuracion.puertoCodeServer}/healthz`
+  while (Date.now() < limite) {
+    try {
+      const respuesta = await fetch(url, { signal: AbortSignal.timeout(2000) })
+      if (respuesta.ok) {
+        console.log('[chamber] el contenedor esta listo')
+        return true
+      }
+    } catch {
+      // Todavia no esta.
+    }
+    await new Promise((hecho) => setTimeout(hecho, 1000))
+  }
+  return false
 }
 
 /** Manda al server un mensaje que vino del daemon. */
