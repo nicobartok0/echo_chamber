@@ -80,7 +80,14 @@ async function crearVentana(): Promise<void> {
   })
 
   ventana.on('ready-to-show', () => ventana?.show())
-  await ventana.loadFile(join(__dirname, '../renderer/index.html'))
+  // En desarrollo, electron-vite sirve el renderer desde el servidor de Vite
+  // (ELECTRON_RENDERER_URL). En produccion, desde el archivo compilado.
+  // Sin esto, en `npm run dev` se carga el renderer viejo que quedo en out/.
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    await ventana.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    await ventana.loadFile(join(__dirname, '../renderer/index.html'))
+  }
 }
 
 /** Cierra el contenedor de la sesion (lo destruye con su home). */
@@ -299,7 +306,7 @@ function responderLaFirma(id: string, repositorio: string): void {
 }
 
 app.whenReady().then(async () => {
-  configuracion = cargarConfiguracion()
+  configuracion = cargarConfiguracion(app.getPath('userData'))
 
   // El puente con el daemon monitor: la app se conecta al puerto publicado
   // del contenedor. Reintenta solo, porque el daemon arranca después.

@@ -40,6 +40,19 @@ ss -tlnp | grep 8720
 Si el firewall de la PC lo bloquea, hay que permitir el puerto 8720 para la
 red del laboratorio.
 
+### Ojo con la dirección
+
+El chamber tiene que apuntar a **la dirección de esta PC en la red de la
+laptop**. Una PC con varias interfaces tiene una IP por red: si la laptop está
+en otra subred (por ejemplo, detrás de un WDS-Bridging), la IP de la otra
+red **no** es alcanzable.
+
+```bash
+ip -4 addr show | grep inet      # todas las IPs de la PC
+```
+
+Elegí la que está en la misma subred que la laptop.
+
 El panel permite:
 
 - **registrar alumnos** (el primero que se registra queda como Profesor);
@@ -66,33 +79,66 @@ Se construye una vez y se lleva a la laptop. Dos opciones:
 ```bash
 # en la PC del profesor
 cd echo_chamber
-npm run build            # o: bash contenedor/build-image.sh --export
+bash contenedor/build-image.sh --export
 # queda release/echo-chamber-latest.tar (~3,4 GB)
 ```
 
 ```bash
 # en la laptop
 docker load -i echo-chamber-latest.tar
+docker images | grep echo-chamber    # tiene que aparecer
 ```
 
 **B. Descargarla de un registry local** (el server puede servirla).
 
-### 2.3 El chamber
+### 2.3 Dónde se configura la dirección del server
+
+**Opción A: el archivo de configuración** (lo más simple y lo que no se
+pierde entre terminales):
+
+En la laptop, `%APPDATA%\echo-chamber\config.json`:
+
+```json
+{
+  "servidor": "ws://192.168.10.47:8720"
+}
+```
+
+**Opción B: la variable de entorno**, en la **misma** terminal desde la que se
+lanza el chamber (se lee una sola vez, al arrancar el proceso):
+
+```powershell
+# PowerShell
+$env:ECHO_SERVIDOR_URL="ws://192.168.10.47:8720"
+npm run dev
+```
+
+```cmd
+:: cmd.exe
+set ECHO_SERVIDOR_URL=ws://192.168.10.47:8720
+npm run dev
+```
+
+```bash
+# bash (Linux o macOS)
+export ECHO_SERVIDOR_URL=ws://192.168.10.47:8720
+npm run dev
+```
+
+> Ojo con dos cosas: en PowerShell, `set` **no** define una variable de
+> entorno (hay que usar `$env:`), y el nombre es `ECHO_SERVIDOR_URL` (en
+> español, como el resto).
+
+### 2.4 El chamber
 
 ```bash
 git clone https://github.com/nicobartok0/echo_chamber.git
 cd echo_chamber
 npm install
-```
-
-Configurá la dirección del server (la IP de la PC del profesor):
-
-```bash
-export ECHO_SERVIDOR_URL=ws://192.168.0.10:8720
 npm run dev
 ```
 
-### 2.4 El helper de Windows
+### 2.5 El helper de Windows
 
 Es un servicio que bloquea las combinaciones del sistema operativo (alt+tab,
 alt+F4, ctrl+shift+esc, la tecla Windows) y avisa de los intentos. Se instala
@@ -138,11 +184,11 @@ Windows, `~/.local/share/echo/reservorio` en Linux):
 
 ## 5. Si algo falla
 
-| Síntoma | Dónde mirar |
-|---|---|
-| El chamber no conecta con el server | la URL (`ECHO_SERVIDOR_URL`), el firewall de la PC, el puerto 8720 |
-| El contenedor no arranca | `docker ps -a`, los logs del contenedor, y que la imagen esté cargada |
-| El alumno ve la pantalla en blanco | que code-server responda: `curl http://127.0.0.1:8080/healthz` en la laptop |
-| No se registran las teclas | el daemon: `docker exec <contenedor> cat /tmp/daemon.log` |
-| El alumno no puede salir del entorno | el helper: `sc query EchoChamberHelper` (como admin) |
-| GitHub no carga en el contenedor | el proxy: `docker exec <contenedor> tail /var/log/squid/access.log` |
+| Síntoma                              | Dónde mirar                                                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| El chamber no conecta con el server  | la URL configurada (archivo o variable), el firewall de la PC, el puerto 8720. Desde la laptop: `Test-NetConnection 192.168.10.47 -Port 8720` |
+| El contenedor no arranca             | `docker images` (¿está la imagen?), `docker ps -a`, y los logs del contenedor                                                                 |
+| El alumno ve la pantalla en blanco   | que code-server responda: `curl http://127.0.0.1:8080/healthz` en la laptop                                                                   |
+| No se registran las teclas           | el daemon: `docker exec <contenedor> cat /tmp/daemon.log`                                                                                     |
+| El alumno no puede salir del entorno | el helper: `sc query EchoChamberHelper` (como admin)                                                                                          |
+| GitHub no carga en el contenedor     | el proxy: `docker exec <contenedor> tail /var/log/squid/access.log`                                                                           |

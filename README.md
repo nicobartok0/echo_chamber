@@ -30,8 +30,14 @@ Electron 45 no descarga su binario en el `postinstall`: lo baja al primer uso. E
 `postinstall` de este proyecto se encarga de dejarlo listo, así que `npm run dev` anda de una.
 Para saltear esa descarga (por ejemplo en la CI) está `ELECTRON_SKIP_BINARY_DOWNLOAD=1`.
 
-La dirección del Echo Server se configura con la variable de entorno `ECHO_SERVIDOR_URL`
-(por defecto `ws://127.0.0.1:8720`).
+La dirección del Echo Server se configura en el **archivo de configuración**
+(`%APPDATA%\echo-chamber\config.json` en Windows, `~/.config/echo-chamber/config.json` en
+Linux) o con la variable de entorno `ECHO_SERVIDOR_URL` (por defecto
+`ws://127.0.0.1:8720`):
+
+```json
+{ "servidor": "ws://192.168.10.47:8720" }
+```
 
 ## Estructura
 
