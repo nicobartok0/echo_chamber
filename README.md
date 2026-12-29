@@ -62,6 +62,11 @@ npm run contrato:check      # falla si el archivo generado está desactualizado
 npm run contrato:verificar  # compara /shared/ con el del otro repo
 ```
 
+## Probarlo con dos máquinas
+
+La guía de la prueba completa (server en una PC, chamber en una laptop con
+Windows) está en [`docs/PRUEBA-MANUAL.md`](docs/PRUEBA-MANUAL.md).
+
 ## Estado
 
 Scaffolding. Lo que todavía no está implementado está trackeado en
