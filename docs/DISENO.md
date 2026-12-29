@@ -14,22 +14,22 @@ una capa encima sin riesgo.
 
 ### Echo Chamber (lo que ve el alumno)
 
-| Pantalla | Qué hay hoy | Qué se puede hacer |
-|---|---|---|
-| Aviso de privacidad | Texto sobre fondo oscuro | Una ilustración del chamber, un texto con voz propia, que se entienda igual |
-| Login | Formulario pelado | Un avatar o ilustración que cambie con el estado (conectando, sesión abierta, en GitHub…) |
-| Espera del contenedor | Ventana negra | Algo que ocupe la espera: un contador, una escena, un chiste que rotate |
-| Avisos flotantes | Rectángulo amarillo | Que se sientan parte de la app y no del sistema |
-| Pantalla del container | El display del alumno | Los bordes, el marco, los indicadores de estado |
+| Pantalla               | Qué hay hoy              | Qué se puede hacer                                                                        |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| Aviso de privacidad    | Texto sobre fondo oscuro | Una ilustración del chamber, un texto con voz propia, que se entienda igual               |
+| Login                  | Formulario pelado        | Un avatar o ilustración que cambie con el estado (conectando, sesión abierta, en GitHub…) |
+| Espera del contenedor  | Ventana negra            | Algo que ocupe la espera: un contador, una escena, un chiste que rotate                   |
+| Avisos flotantes       | Rectángulo amarillo      | Que se sientan parte de la app y no del sistema                                           |
+| Pantalla del container | El display del alumno    | Los bordes, el marco, los indicadores de estado                                           |
 
 ### Echo Server (lo que ve el profesor)
 
-| Pantalla | Qué hay hoy | Qué se puede hacer |
-|---|---|---|
-| Panel | Formularios y tablas | Identidad visual propia, que no parezca un formulario genérico |
-| Lista de sesiones | Tabla con texto | Estados con íconos propios (en línea, firmada, interrumpida, expirada) |
-| Alertas | Colores rojo y amarillo | Que el evento crítico se note sin ser cegador |
-| Detalle de sesión | (pendiente) | Cómo se presenta la evidencia de un alumno |
+| Pantalla          | Qué hay hoy             | Qué se puede hacer                                                     |
+| ----------------- | ----------------------- | ---------------------------------------------------------------------- |
+| Panel             | Formularios y tablas    | Identidad visual propia, que no parezca un formulario genérico         |
+| Lista de sesiones | Tabla con texto         | Estados con íconos propios (en línea, firmada, interrumpida, expirada) |
+| Alertas           | Colores rojo y amarillo | Que el evento crítico se note sin ser cegador                          |
+| Detalle de sesión | (pendiente)             | Cómo se presenta la evidencia de un alumno                             |
 
 ## Reglas
 

@@ -72,15 +72,49 @@ docker version
 
 ### 2.2 La imagen del contenedor
 
-Se construye una vez y se lleva a la laptop. Dos opciones:
+La imagen **no va en el repo de Git** (son 3,4 GB de binarios: el repo es
+para el código). Va en un **registry**, que es un paquete de la imagen: se
+publica una vez y cada máquina la baja con un comando.
 
-**A. Llevarla en un pendrive** (la laptop puede no tener internet):
+**Opción A: registry de GitHub (GHCR)** — la laptop necesita internet:
+
+```bash
+# en la PC del profesor (una sola vez)
+cd echo_chamber
+bash contenedor/publicar-imagen.sh
+# publica ghcr.io/nicobartok0/echo-chamber:latest
+# y deja el digest esperado anotado en src/imagen-esperada.ts (commitearlo)
+```
+
+> Para publicar en GHCR hace falta el permiso `write:packages`:
+> `gh auth refresh -s write:packages`
+
+```bash
+# en la laptop
+docker pull ghcr.io/nicobartok0/echo-chamber:latest
+```
+
+**Opción B: registry local en la PC del profesor** — la laptop **no** necesita
+internet. La laptop ya llega a esta PC (por eso funciona la conexión
+chamber ↔ server), así que puede bajar la imagen por ahí:
 
 ```bash
 # en la PC del profesor
 cd echo_chamber
-bash contenedor/build-image.sh --export
-# queda release/echo-chamber-latest.tar (~3,4 GB)
+bash contenedor/registry-local.sh --tag
+# levanta un registry en el puerto 5000 y publica la imagen
+```
+
+```bash
+# en la laptop
+docker pull 192.168.10.47:5000/echo-chamber:latest
+```
+
+**Opción C: llevarla en un pendrive** (sin registry de por medio):
+
+```bash
+# en la PC del profesor
+bash contenedor/build-image.sh --export     # deja release/echo-chamber-latest.tar
 ```
 
 ```bash
@@ -89,7 +123,18 @@ docker load -i echo-chamber-latest.tar
 docker images | grep echo-chamber    # tiene que aparecer
 ```
 
-**B. Descargarla de un registry local** (el server puede servirla).
+### La imagen se verifica
+
+Antes de levantar el contenedor, el chamber compara el digest de la imagen local
+con el que se construyó desde el repositorio. Si no coinciden, **no levanta el
+contenedor** (una imagen editada rompería el monitoreo y la evidencia). Ver
+`docs/specs/009_integridad_de_la_imagen.md`.
+
+Para ver el estado de todo:
+
+```bash
+docker images | grep echo-chamber     # la imagen local
+```
 
 ### 2.3 Dónde se configura la dirección del server
 

@@ -14,6 +14,7 @@ const api = {
   entrar: (credenciales: Credenciales): Promise<{ ok: true }> =>
     ipcRenderer.invoke('sesion:entrar', credenciales),
   estadoSesion: () => ipcRenderer.invoke('sesion:estado'),
+  diagnostico: () => ipcRenderer.invoke('entorno:diagnostico'),
   estadoHelper: () => ipcRenderer.invoke('helper:estado'),
   onEstadoConexion: (callback: (estado: string) => void): void => {
     ipcRenderer.on('sesion:estado', (_evento, estado: string) => callback(estado))

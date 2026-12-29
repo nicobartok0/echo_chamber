@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { cargarConfiguracion, type Configuracion } from '../config'
+import { revisarEntorno } from '../diagnostico'
 import { Contenedor, type ReglaAcceso } from '../contenedor'
 import { PuenteDelDaemon, tokenAleatorio } from '../daemon'
 import { ClienteDelHelper } from '../helper/cliente'
@@ -127,6 +128,20 @@ async function levantarContenedor(
     contenedor = null
     return
   }
+
+  // La imagen tiene que ser la que se construyó desde el repositorio.
+  const integridad = await contenedor.verificarIntegridad()
+  if (!integridad.ok) {
+    console.error('[chamber]', integridad.mensaje)
+    ventana?.webContents.send('chamber:aviso', {
+      titulo: 'No se puede levantar el entorno',
+      detalle: integridad.mensaje,
+      nivel: 'error',
+    })
+    contenedor = null
+    return
+  }
+  console.log('[chamber]', integridad.mensaje)
 
   const arranque = await contenedor.iniciar()
   if (arranque.codigo !== 0) {
@@ -331,6 +346,7 @@ app.whenReady().then(async () => {
   )
 
   ipcMain.handle('sesion:estado', () => sesion)
+  ipcMain.handle('entorno:diagnostico', () => revisarEntorno(configuracion.imagenContenedor))
   ipcMain.handle('helper:estado', () => ({ disponible: process.platform === 'win32' }))
   ipcMain.handle('monitor:clasificar', (_evento, accion) => clasificar(accion))
   // El cliente VNC del renderer se conecta por aca: websockify translate el

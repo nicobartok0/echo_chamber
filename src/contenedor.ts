@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { sePermiteSinVerificar, verificarImagen } from './imagen'
 
 /**
  * Gestión del contenedor de trabajo.
@@ -90,6 +91,43 @@ export class Contenedor {
   async existe(): Promise<boolean> {
     const resultado = await this.correr('docker', ['image', 'inspect', this.opciones.imagen])
     return resultado.codigo === 0
+  }
+
+  /**
+   * Verifica que la imagen sea la que se construyó desde el repositorio.
+   *
+   * Si no coincide, no se levanta el contenedor: una imagen alterada
+   * rompería todas las garantías (daemon, proxy, evidencia).
+   * Ver docs/specs/009_integridad_de_la_imagen.md.
+   */
+  async verificarIntegridad(): Promise<{ ok: boolean; mensaje: string }> {
+    const verificacion = await verificarImagen(this.opciones.imagen)
+
+    if (verificacion.coincide) {
+      return { ok: true, mensaje: `Imagen verificada: ${verificacion.digestLocal}` }
+    }
+
+    if (verificacion.alterada) {
+      if (sePermiteSinVerificar()) {
+        const mensaje =
+          `ATENCION: la imagen no es la del repositorio y se permite correrla igual ` +
+          `(${process.env['ECHO_PERMITIR_IMAGEN_NO_VERIFICADA']}=1).\n${verificacion.motivo ?? ''}`
+        console.error(`[chamber] ${mensaje}`)
+        return { ok: true, mensaje }
+      }
+      return {
+        ok: false,
+        mensaje:
+          `La imagen ${this.opciones.imagen} no coincide con la del repositorio.\n` +
+          `${verificacion.motivo ?? ''}\n` +
+          'No se levanta el contenedor. Si es la imagen correcta, actualizá el digest ' +
+          'esperado (contenedor/publicar-imagen.sh) o cargá la imagen buena.',
+      }
+    }
+
+    // No se pudo verificar (no hay imagen, o no hay digest esperado).
+    console.warn(`[chamber] ${verificacion.motivo ?? 'No se pudo verificar la imagen.'}`)
+    return { ok: true, mensaje: verificacion.motivo ?? 'No se pudo verificar la imagen.' }
   }
 
   /**

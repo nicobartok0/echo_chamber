@@ -73,6 +73,25 @@ npm run contrato:verificar  # compara /shared/ con el del otro repo
 La guía de la prueba completa (server en una PC, chamber en una laptop con
 Windows) está en [`docs/PRUEBA-MANUAL.md`](docs/PRUEBA-MANUAL.md).
 
+## La imagen del contenedor
+
+La imagen (3,4 GB) **no va en el repo**: en un repo de Git va el código. Va en un
+**registry**, que es un paquete de la imagen:
+
+```bash
+# publicar (una vez, desde la PC del profesor)
+bash contenedor/publicar-imagen.sh                    # en GitHub (GHCR)
+bash contenedor/registry-local.sh --tag              # en un registry local
+
+# bajar (en cada maquina del laboratorio)
+docker pull ghcr.io/nicobartok0/echo-chamber:latest
+docker pull <IP-DEL-PROFESOR>:5000/echo-chamber:latest
+```
+
+El chamber **verifica el digest** de la imagen antes de levantar el contenedor: si
+no es la que se construyó desde el repositorio, no la usa. Ver
+[`docs/specs/009_integridad_de_la_imagen.md`](docs/specs/009_integridad_de_la_imagen.md).
+
 ## Estado
 
 Scaffolding. Lo que todavía no está implementado está trackeado en
