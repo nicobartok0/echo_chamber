@@ -6,4 +6,5 @@
  *
  * Ver docs/specs/009_integridad_de_la_imagen.md.
  */
-export const DIGEST_ESPERADO = ''
+export const DIGEST_ESPERADO =
+  'sha256:a3a785d2eee067e7f231d89fe754eb4171d08f54cf39472169c7579a873a0f39'

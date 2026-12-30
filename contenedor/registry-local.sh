@@ -23,6 +23,7 @@ if [[ "${1:-}" == "--tag" ]]; then
   log "publicando $IMAGEN en el registry local"
   docker tag "$IMAGEN" "localhost:$PUERTO/$NOMBRE:latest"
   docker push "localhost:$PUERTO/$NOMBRE:latest"
+  bash "$RAIZ/contenedor/actualizar-digest.sh" "localhost:$PUERTO/$NOMBRE:latest"
   log "las maquinas del laboratorio pueden bajarla con:"
   log "  docker pull <IP-DEL-PROFESOR>:$PUERTO/$NOMBRE:latest"
   exit 0

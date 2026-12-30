@@ -18,40 +18,42 @@ REGISTRO="${REGISTRO:-}"
 
 log() { echo "==> $*"; }
 
-log "construyendo $IMAGEN:$TAG"
 cd "$RAIZ"
-docker buildx build \
-  --platform "$PLATAFORMA" \
-  --tag "$IMAGEN:$TAG" \
-  --file contenedor/Dockerfile \
-  --push \
-  .
+
+# buildx sabe publicar directamente al registry; si no esta, se construye y
+# despues se sube con docker push.
+if docker buildx version >/dev/null 2>&1; then
+  log "construyendo y publicando $IMAGEN:$TAG (buildx)"
+  docker buildx build \
+    --platform "$PLATAFORMA" \
+    --tag "$IMAGEN:$TAG" \
+    --file contenedor/Dockerfile \
+    --push \
+    .
+else
+  log "docker buildx no esta: se construye con docker build y se sube con docker push"
+  docker build \
+    --tag "$IMAGEN:$TAG" \
+    --file contenedor/Dockerfile \
+    .
+  log "publicando $IMAGEN:$TAG"
+  docker push "$IMAGEN:$TAG"
+fi
 
 log "leyendo el digest publicado"
-DIGEST="$(docker buildx imagetools inspect "$IMAGEN:$TAG" --format '{{.Manifest.Digest}}')"
-if [[ -z "$DIGEST" || "$DIGEST" == "<no value>" ]]; then
+if docker buildx version >/dev/null 2>&1; then
+  DIGEST="$(docker buildx imagetools inspect "$IMAGEN:$TAG" --format '{{.Manifest.Digest}}' 2>/dev/null || true)"
+else
+  DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGEN:$TAG" 2>/dev/null | head -1 | sed 's/.*@//')"
+fi
+
+if [[ -z "$DIGEST" || "$DIGEST" != sha256:* ]]; then
   echo "No se pudo leer el digest de $IMAGEN:$TAG" >&2
   exit 1
 fi
 log "digest: $DIGEST"
 
-# El digest se registra en el chamber, que es quien lo verifica.
-ARCHIVO="$RAIZ/src/imagen-esperada.ts"
-if [[ -f "$ARCHIVO" ]]; then
-  python3 - "$ARCHIVO" "$DIGEST" <<'PY'
-import re
-import sys
-
-ruta, digest = sys.argv[1], sys.argv[2]
-texto = open(ruta, encoding='utf-8').read()
-texto = re.sub(r"export const DIGEST_ESPERADO = '.*'",
-               f"export const DIGEST_ESPERADO = '{digest}'",
-               texto)
-open(ruta, 'w', encoding='utf-8').write(texto)
-print(f"digest esperado actualizado en {ruta}")
-PY
-  log "no olvides commitear el cambio del digest"
-fi
+bash "$RAIZ/contenedor/actualizar-digest.sh" "$IMAGEN:$TAG"
 
 if [[ -n "$REGISTRO" ]]; then
   log "para bajar la imagen en la laptop: docker pull $REGISTRO/$(basename "$IMAGEN"):$TAG"
